@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.salary.mapper.SalaryStandardMapper">
+    <!-- 结果映射，映射数据库中所有实际存在的字段 -->
+    <resultMap type="SalaryStandard" id="SalaryStandardResult">
+        <id     property="standardId"     column="standard_id"     />
+        <result property="standardName"   column="standard_name"   />
+        <result property="postId"         column="post_id"         />
+        <result property="postName"       column="post_name"       />
+        <result property="version"        column="version"         />
+        <result property="effectiveDate" column="effective_date"  />
+        <result property="expireDate"    column="expiry_date"     />
+        <result property="status"        column="status"          />
+        <result property="remark"        column="remark"          />
+        <result property="createBy"      column="create_by"       />
+        <result property="createTime"    column="create_time"     />
+        <result property="updateBy"      column="update_by"       />
+        <result property="updateTime"    column="update_time"     />
+    </resultMap>
+
+    <!-- 定义可重用的查询列 -->
+    <sql id="selectSalaryStandardVo">
+        select standard_id, standard_name, post_id, post_name, version, effective_date, expiry_date, status, remark, create_by, create_time, update_by, update_time 
+        from salary_standard
+    </sql>
+
+    <!-- 根据ID查询 -->
+    <select id="selectSalaryStandardById" parameterType="Long" resultMap="SalaryStandardResult">
+        <include refid="selectSalaryStandardVo"/>
+        where standard_id = #{standardId}
+    </select>
+
+    <!-- 查询列表 -->
+    <select id="selectSalaryStandardList" parameterType="SalaryStandard" resultMap="SalaryStandardResult">
+        <include refid="selectSalaryStandardVo"/>
+        <where>
+            <if test="standardName != null and standardName != ''">
+                and standard_name like concat('%', #{standardName}, '%')
+            </if>
+            <if test="status != null">
+                and status = #{status}
+            </if>
+            <if test="effectiveDate != null">
+                and effective_date = #{effectiveDate}
+            </if>
+            <if test="expireDate != null">
+                and expiry_date = #{expireDate}
+            </if>
+        </where>
+    </select>
+
+    <!-- 检查名称唯一性 -->
+    <select id="checkStandardNameUnique" parameterType="String" resultMap="SalaryStandardResult">
+        <include refid="selectSalaryStandardVo"/>
+        where standard_name = #{standardName} limit 1
+    </select>
+
+    <!-- 插入语句 -->
+    <insert id="insertSalaryStandard" parameterType="SalaryStandard" useGeneratedKeys="true" keyProperty="standardId">
+        insert into salary_standard
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="standardName != null and standardName != ''">standard_name,</if>
+            <if test="postId != null">post_id,</if>
+            post_name,
+            <if test="version != null and version != ''">version,</if>
+            <if test="effectiveDate != null">effective_date,</if>
+            <if test="expireDate != null">expiry_date,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="remark != null">remark,</if>
+            <if test="createBy != null">create_by,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="standardName != null and standardName != ''">#{standardName},</if>
+            <if test="postId != null">#{postId},</if>
+            <if test="postName != null and postName != ''">#{postName}</if><if test="postName == null or postName == ''">''</if>,
+            <if test="version != null and version != ''">#{version},</if>
+            <if test="effectiveDate != null">#{effectiveDate},</if>
+            <if test="expireDate != null">#{expireDate},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="createBy != null">#{createBy},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+    <!-- 更新语句 -->
+    <update id="updateSalaryStandard" parameterType="SalaryStandard">
+        update salary_standard
+        <set>
+            <if test="standardName != null and standardName != ''">standard_name = #{standardName},</if>
+            <if test="postId != null">post_id = #{postId},</if>
+            <if test="postName != null and postName != ''">post_name = #{postName},</if>
+            <if test="version != null and version != ''">version = #{version},</if>
+            <if test="effectiveDate != null">effective_date = #{effectiveDate},</if>
+            <if test="expireDate != null">expiry_date = #{expireDate},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </set>
+        where standard_id = #{standardId}
+    </update>
+
+    <!-- 删除语句 -->
+    <delete id="deleteSalaryStandardById" parameterType="Long">
+        delete from salary_standard where standard_id = #{standardId}
+    </delete>
+
+    <delete id="deleteSalaryStandardByIds" parameterType="String">
+        delete from salary_standard where standard_id in 
+        <foreach item="standardId" collection="array" open="(" separator="," close=")">
+            #{standardId}
+        </foreach>
+    </delete>
+</mapper>

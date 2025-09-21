@@ -1,0 +1,84 @@
+# 项目清理指南
+
+根据您的要求，我们保留了temp目录中的所有文件。以下是其他可以安全清理的内容，以帮助您保持项目整洁：
+
+## 1. 可以删除的旧SQL脚本文件
+
+以下是冗余或旧版本的SQL修复脚本，删除它们不会影响系统功能：
+
+- add_calculation_method_field.sql
+- add_employee_files_menu.sql
+- add_salary_calculate_menu.sql
+- add_salary_menu.sql
+- add_version_column_to_salary_standard.sql
+- check_and_add_all_missing_fields.sql
+- check_salary_table_structure.sql
+- create_salary_tables_fixed.sql
+- final_fix_salary_tables.sql
+- fix_salary_calculate.sql
+- fix_salary_calculate_v2.sql
+- fix_salary_calculate_v3.sql
+- fix_salary_detail_all_fields.sql
+- fix_salary_detail_amount_very_simple.sql
+- fix_salary_detail_missing_columns.sql
+- fix_salary_standard_detail_amount.sql
+- fix_salary_standard_detail_amount_simple.sql
+- fix_salary_standard_post_id.sql
+- fix_salary_standard_post_name.sql
+- fix_salary_standard_tables_all.sql
+- fix_salary_standard_tables_mysql_compatible.sql
+- fix_salary_standard_version_column_alternate.sql
+- fix_salary_table_version_column.sql
+- fix_salary_tables_manual.sql
+- insert_salary_test_data_simple.sql
+- insert_test_salary_data.sql
+- rename_salary_tables.sql
+- test_salary_standard_relation.sql
+- troubleshoot_database_connection.sql
+- update_employee_files_permissions.sql
+
+## 2. 可以删除的构建输出目录
+
+这些是编译构建生成的临时文件，删除后可以通过重新构建生成：
+
+- ruoyi-ui/dist/
+- ruoyi-admin/target/
+- ruoyi-common/target/
+- ruoyi-framework/target/
+- ruoyi-generator/target/
+- ruoyi-quartz/target/
+- ruoyi-system/target/
+- salary-system/target/
+
+## 3. 其他可以删除的文件
+
+- RuoYi-Vue-master.zip (压缩包文件)
+- cleanup_project.ps1 和 cleanup_project_fixed.ps1 (之前的清理脚本)
+
+## 4. 保留的关键文件
+
+以下是保留的关键文件，这些文件对系统功能至关重要：
+
+- 所有ruoyi-*和salary-system目录中的源代码文件
+- pom.xml (项目构建配置)
+- README.md, LICENSE 等文档文件
+- .gitignore (Git忽略配置)
+- 数据库基础表结构文件：
+  - check_salary_data.sql
+  - create_employee_salary_files_tables.sql
+  - create_salary_calculate_tables.sql
+  - create_salary_item_table.sql
+  - create_salary_standard_tables.sql
+- 最新的修复脚本：
+  - fix_salary_calculate_simple.sql
+  - fix_salary_detail_columns_compatible.sql
+
+## 5. 清理建议
+
+1. 如果您使用Git进行版本控制，建议先提交当前的更改，然后再进行清理
+2. 可以使用文件资源管理器手动删除上述列出的文件和目录
+3. 删除构建目录后，可以通过运行以下命令重新构建项目：
+   - 前端：在ruoyi-ui目录下运行 `npm install && npm run build:prod`
+   - 后端：在项目根目录下运行 `mvn clean package`
+
+按照本指南清理后，项目将保持整洁，同时不会影响若依框架的核心功能。

@@ -1,0 +1,1163 @@
+我将按照您的要求，基于上述详细功能需求，为您生成可直接在若依（RuoYi-Vue）框架上运行的**薪酬项目设置** 模块的前后端分离代码。
+
+您可以将以下每个模块的代码复制给 `trae cn`，ta 可以按照此模式将其整合到若依项目中，并实现其他模块。
+
+---
+
+### **模块一：薪酬项目设置 (Salary Item Management) 代码实现**
+
+#### **第一部分：后端代码 (Spring Boot)**
+
+**1. 实体类 (Entity) - 对应数据库表 `salary__item`**
+
+创建文件：`RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/domain/SalaryItem.java`
+
+```java
+package com.ruoyi.system.domain;
+
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
+import com.ruoyi.common.annotation.Excel;
+import com.ruoyi.common.core.domain.BaseEntity;
+import javax.validation.constraints.*;
+
+/**
+ * 薪酬项目对象 salary__item
+ */
+public class SalaryItem extends BaseEntity
+{
+    private static final long serialVersionUID = 1L;
+
+    /** 项目ID */
+    private Long itemId;
+
+    /** 项目名称 */
+    @Excel(name = "项目名称")
+    @NotBlank(message = "项目名称不能为空")
+    @Size(min = 1, max = 50, message = "项目名称长度不能超过50个字符")
+    private String itemName;
+
+    /** 项目编码 */
+    @Excel(name = "项目编码")
+    @NotBlank(message = "项目编码不能为空")
+    @Size(min = 1, max = 30, message = "项目编码长度不能超过30个字符")
+    private String itemCode;
+
+    /** 项目类型（1固定项 2计算项） */
+    @Excel(name = "项目类型", readConverterExp = "1=固定项,2=计算项")
+    @NotBlank(message = "项目类型不能为空")
+    private String itemType;
+
+    /** 计算公式 */
+    @Excel(name = "计算公式")
+    @Size(max = 500, message = "计算公式长度不能超过500个字符")
+    private String calculationFormula;
+
+    /** 是否计入税前（0否 1是） */
+    @Excel(name = "是否计入税前", readConverterExp = "0=否,1=是")
+    @NotBlank(message = "是否计入税前不能为空")
+    private String isTaxable;
+
+    /** 项目性质（0收入项 1扣款项） */
+    @Excel(name = "项目性质", readConverterExp = "0=收入项,1=扣款项")
+    @NotBlank(message = "项目性质不能为空")
+    private String isDeduction;
+
+    /** 状态（0正常 1停用） */
+    @Excel(name = "状态", readConverterExp = "0=正常,1=停用")
+    @NotBlank(message = "状态不能为空")
+    private String status;
+
+    public void setItemId(Long itemId) 
+    {
+        this.itemId = itemId;
+    }
+
+    public Long getItemId() 
+    {
+        return itemId;
+    }
+    public void setItemName(String itemName) 
+    {
+        this.itemName = itemName;
+    }
+
+    public String getItemName() 
+    {
+        return itemName;
+    }
+    public void setItemCode(String itemCode) 
+    {
+        this.itemCode = itemCode;
+    }
+
+    public String getItemCode() 
+    {
+        return itemCode;
+    }
+    public void setItemType(String itemType) 
+    {
+        this.itemType = itemType;
+    }
+
+    public String getItemType() 
+    {
+        return itemType;
+    }
+    public void setCalculationFormula(String calculationFormula) 
+    {
+        this.calculationFormula = calculationFormula;
+    }
+
+    public String getCalculationFormula() 
+    {
+        return calculationFormula;
+    }
+    public void setIsTaxable(String isTaxable) 
+    {
+        this.isTaxable = isTaxable;
+    }
+
+    public String getIsTaxable() 
+    {
+        return isTaxable;
+    }
+    public void setIsDeduction(String isDeduction) 
+    {
+        this.isDeduction = isDeduction;
+    }
+
+    public String getIsDeduction() 
+    {
+        return isDeduction;
+    }
+    public void setStatus(String status) 
+    {
+        this.status = status;
+    }
+
+    public String getStatus() 
+    {
+        return status;
+    }
+
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this,ToStringStyle.MULTI_LINE_STYLE)
+            .append("itemId", getItemId())
+            .append("itemName", getItemName())
+            .append("itemCode", getItemCode())
+            .append("itemType", getItemType())
+            .append("calculationFormula", getCalculationFormula())
+            .append("isTaxable", getIsTaxable())
+            .append("isDeduction", getIsDeduction())
+            .append("status", getStatus())
+            .append("remark", getRemark())
+            .append("createBy", getCreateBy())
+            .append("createTime", getCreateTime())
+            .append("updateBy", getUpdateBy())
+            .append("updateTime", getUpdateTime())
+            .toString();
+    }
+}
+```
+
+**2. Mapper 接口 (数据持久层)**
+
+创建文件：`RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/mapper/SalaryItemMapper.java`
+
+```java
+package com.ruoyi.system.mapper;
+
+import java.util.List;
+import com.ruoyi.system.domain.SalaryItem;
+
+/**
+ * 薪酬项目Mapper接口
+ */
+public interface SalaryItemMapper 
+{
+    /**
+     * 查询薪酬项目
+     */
+    public SalaryItem selectSalaryItemById(Long itemId);
+
+    /**
+     * 查询薪酬项目列表
+     */
+    public List<SalaryItem> selectSalaryItemList(SalaryItem salaryItem);
+
+    /**
+     * 新增薪酬项目
+     */
+    public int insertSalaryItem(SalaryItem salaryItem);
+
+    /**
+     * 修改薪酬项目
+     */
+    public int updateSalaryItem(SalaryItem salaryItem);
+
+    /**
+     * 删除薪酬项目
+     */
+    public int deleteSalaryItemById(Long itemId);
+
+    /**
+     * 批量删除薪酬项目
+     */
+    public int deleteSalaryItemByIds(Long[] itemIds);
+
+    /**
+     * 校验项目编码是否唯一
+     */
+    public SalaryItem checkItemCodeUnique(String itemCode);
+
+    /**
+     * 校验项目名称是否唯一
+     */
+    public SalaryItem checkItemNameUnique(String itemName);
+}
+```
+
+对应的 XML 映射文件：`RuoYi-Project/ruoyi-system/src/main/resources/mapper/system/SalaryItemMapper.xml`
+
+```xml
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SalaryItemMapper">
+    
+    <resultMap type="SalaryItem" id="SalaryItemResult">
+        <result property="itemId"    column="item_id"    />
+        <result property="itemName"    column="item_name"    />
+        <result property="itemCode"    column="item_code"    />
+        <result property="itemType"    column="item_type"    />
+        <result property="calculationFormula"    column="calculation_formula"    />
+        <result property="isTaxable"    column="is_taxable"    />
+        <result property="isDeduction"    column="is_deduction"    />
+        <result property="status"    column="status"    />
+        <result property="remark"    column="remark"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <sql id="selectSalaryItemVo">
+        select item_id, item_name, item_code, item_type, calculation_formula, is_taxable, is_deduction, status, remark, create_by, create_time, update_by, update_time from salary__item
+    </sql>
+
+    <select id="selectSalaryItemById" parameterType="Long" resultMap="SalaryItemResult">
+        <include refid="selectSalaryItemVo"/>
+        where item_id = #{itemId}
+    </select>
+
+    <select id="selectSalaryItemList" parameterType="SalaryItem" resultMap="SalaryItemResult">
+        <include refid="selectSalaryItemVo"/>
+        <where>  
+            <if test="itemName != null and itemName != ''"> and item_name like concat('%', #{itemName}, '%')</if>
+            <if test="itemCode != null and itemCode != ''"> and item_code like concat('%', #{itemCode}, '%')</if>
+            <if test="itemType != null and itemType != ''"> and item_type = #{itemType}</if>
+            <if test="status != null and status != ''"> and status = #{status}</if>
+        </where>
+        order by create_time desc
+    </select>
+    
+    <select id="checkItemCodeUnique" parameterType="String" resultMap="SalaryItemResult">
+        <include refid="selectSalaryItemVo"/>
+        where item_code = #{itemCode} limit 1
+    </select>
+
+    <select id="checkItemNameUnique" parameterType="String" resultMap="SalaryItemResult">
+        <include refid="selectSalaryItemVo"/>
+        where item_name = #{itemName} limit 1
+    </select>
+
+    <insert id="insertSalaryItem" parameterType="SalaryItem" useGeneratedKeys="true" keyProperty="itemId">
+        insert into salary__item
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="itemName != null and itemName != ''">item_name,</if>
+            <if test="itemCode != null and itemCode != ''">item_code,</if>
+            <if test="itemType != null and itemType != ''">item_type,</if>
+            <if test="calculationFormula != null">calculation_formula,</if>
+            <if test="isTaxable != null and isTaxable != ''">is_taxable,</if>
+            <if test="isDeduction != null and isDeduction != ''">is_deduction,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="remark != null">remark,</if>
+            <if test="createBy != null">create_by,</if>
+            create_time
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="itemName != null and itemName != ''">#{itemName},</if>
+            <if test="itemCode != null and itemCode != ''">#{itemCode},</if>
+            <if test="itemType != null and itemType != ''">#{itemType},</if>
+            <if test="calculationFormula != null">#{calculationFormula},</if>
+            <if test="isTaxable != null and isTaxable != ''">#{isTaxable},</if>
+            <if test="isDeduction != null and isDeduction != ''">#{isDeduction},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="createBy != null">#{createBy},</if>
+            sysdate()
+         </trim>
+    </insert>
+
+    <update id="updateSalaryItem" parameterType="SalaryItem">
+        update salary__item
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="itemName != null and itemName != ''">item_name = #{itemName},</if>
+            <if test="itemCode != null and itemCode != ''">item_code = #{itemCode},</if>
+            <if test="itemType != null and itemType != ''">item_type = #{itemType},</if>
+            <if test="calculationFormula != null">calculation_formula = #{calculationFormula},</if>
+            <if test="isTaxable != null and isTaxable != ''">is_taxable = #{isTaxable},</if>
+            <if test="isDeduction != null and isDeduction != ''">is_deduction = #{isDeduction},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where item_id = #{itemId}
+    </update>
+
+    <delete id="deleteSalaryItemById" parameterType="Long">
+        delete from salary__item where item_id = #{itemId}
+    </delete>
+
+    <delete id="deleteSalaryItemByIds" parameterType="String">
+        delete from salary__item where item_id in 
+        <foreach item="itemId" collection="array" open="(" separator="," close=")">
+            #{itemId}
+        </foreach>
+    </delete>
+
+</mapper>
+```
+
+**3. Service 层 (业务逻辑层)**
+
+接口：`RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/service/ISalaryItemService.java`
+
+```java
+package com.ruoyi.system.service;
+
+import java.util.List;
+import com.ruoyi.system.domain.SalaryItem;
+
+/**
+ * 薪酬项目Service接口
+ */
+public interface ISalaryItemService 
+{
+    /**
+     * 查询薪酬项目
+     */
+    public SalaryItem selectSalaryItemById(Long itemId);
+
+    /**
+     * 查询薪酬项目列表
+     */
+    public List<SalaryItem> selectSalaryItemList(SalaryItem salaryItem);
+
+    /**
+     * 新增薪酬项目
+     */
+    public int insertSalaryItem(SalaryItem salaryItem);
+
+    /**
+     * 修改薪酬项目
+     */
+    public int updateSalaryItem(SalaryItem salaryItem);
+
+    /**
+     * 批量删除薪酬项目
+     */
+    public int deleteSalaryItemByIds(Long[] itemIds);
+
+    /**
+     * 删除薪酬项目信息
+     */
+    public int deleteSalaryItemById(Long itemId);
+
+    /**
+     * 校验项目编码是否唯一
+     */
+    public String checkItemCodeUnique(SalaryItem salaryItem);
+
+    /**
+     * 校验项目名称是否唯一
+     */
+    public String checkItemNameUnique(SalaryItem salaryItem);
+}
+```
+
+实现类：`RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/service/impl/SalaryItemServiceImpl.java`
+
+```java
+package com.ruoyi.system.service.impl;
+
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import com.ruoyi.system.mapper.SalaryItemMapper;
+import com.ruoyi.system.domain.SalaryItem;
+import com.ruoyi.system.service.ISalaryItemService;
+import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.utils.StringUtils;
+
+/**
+ * 薪酬项目Service业务层处理
+ */
+@Service
+public class SalaryItemServiceImpl implements ISalaryItemService 
+{
+    @Autowired
+    private SalaryItemMapper salaryItemMapper;
+
+    /**
+     * 查询薪酬项目
+     */
+    @Override
+    public SalaryItem selectSalaryItemById(Long itemId)
+    {
+        return salaryItemMapper.selectSalaryItemById(itemId);
+    }
+
+    /**
+     * 查询薪酬项目列表
+     */
+    @Override
+    public List<SalaryItem> selectSalaryItemList(SalaryItem salaryItem)
+    {
+        return salaryItemMapper.selectSalaryItemList(salaryItem);
+    }
+
+    /**
+     * 新增薪酬项目
+     */
+    @Override
+    public int insertSalaryItem(SalaryItem salaryItem)
+    {
+        return salaryItemMapper.insertSalaryItem(salaryItem);
+    }
+
+    /**
+     * 修改薪酬项目
+     */
+    @Override
+    public int updateSalaryItem(SalaryItem salaryItem)
+    {
+        return salaryItemMapper.updateSalaryItem(salaryItem);
+    }
+
+    /**
+     * 批量删除薪酬项目
+     */
+    @Override
+    public int deleteSalaryItemByIds(Long[] itemIds)
+    {
+        return salaryItemMapper.deleteSalaryItemByIds(itemIds);
+    }
+
+    /**
+     * 删除薪酬项目信息
+     */
+    @Override
+    public int deleteSalaryItemById(Long itemId)
+    {
+        return salaryItemMapper.deleteSalaryItemById(itemId);
+    }
+
+    /**
+     * 校验项目编码是否唯一
+     */
+    @Override
+    public String checkItemCodeUnique(SalaryItem salaryItem)
+    {
+        Long itemId = StringUtils.isNull(salaryItem.getItemId()) ? -1L : salaryItem.getItemId();
+        SalaryItem info = salaryItemMapper.checkItemCodeUnique(salaryItem.getItemCode());
+        if (StringUtils.isNotNull(info) && info.getItemId().longValue() != itemId.longValue())
+        {
+            return UserConstants.NOT_UNIQUE;
+        }
+        return UserConstants.UNIQUE;
+    }
+
+    /**
+     * 校验项目名称是否唯一
+     */
+    @Override
+    public String checkItemNameUnique(SalaryItem salaryItem)
+    {
+        Long itemId = StringUtils.isNull(salaryItem.getItemId()) ? -1L : salaryItem.getItemId();
+        SalaryItem info = salaryItemMapper.checkItemNameUnique(salaryItem.getItemName());
+        if (StringUtils.isNotNull(info) && info.getItemId().longValue() != itemId.longValue())
+        {
+            return UserConstants.NOT_UNIQUE;
+        }
+        return UserConstants.UNIQUE;
+    }
+}
+```
+
+**4. Controller 层 (控制层，处理HTTP请求)**
+
+创建文件：`RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/controller/SalaryItemController.java`
+
+```java
+package com.ruoyi.system.controller;
+
+import java.util.List;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import com.ruoyi.common.annotation.Log;
+import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.system.domain.SalaryItem;
+import com.ruoyi.system.service.ISalaryItemService;
+import com.ruoyi.common.constant.UserConstants;
+
+/**
+ * 薪酬项目信息Controller
+ */
+@RestController
+@RequestMapping("/system/item")
+public class SalaryItemController extends BaseController
+{
+    @Autowired
+    private ISalaryItemService salaryItemService;
+
+    /**
+     * 获取薪酬项目列表
+     */
+    @PreAuthorize("@ss.hasPermi('system:item:list')")
+    @GetMapping("/list")
+    public TableDataInfo list(SalaryItem salaryItem)
+    {
+        startPage();
+        List<SalaryItem> list = salaryItemService.selectSalaryItemList(salaryItem);
+        return getDataTable(list);
+    }
+
+    /**
+     * 导出薪酬项目列表
+     */
+    @PreAuthorize("@ss.hasPermi('system:item:export')")
+    @Log(title = "薪酬项目", businessType = BusinessType.EXPORT)
+    @GetMapping("/export")
+    public AjaxResult export(SalaryItem salaryItem)
+    {
+        List<SalaryItem> list = salaryItemService.selectSalaryItemList(salaryItem);
+        ExcelUtil<SalaryItem> util = new ExcelUtil<SalaryItem>(SalaryItem.class);
+        return util.exportExcel(list, "薪酬项目数据");
+    }
+
+    /**
+     * 获取薪酬项目详细信息
+     */
+    @PreAuthorize("@ss.hasPermi('system:item:query')")
+    @GetMapping(value = "/{itemId}")
+    public AjaxResult getInfo(@PathVariable("itemId") Long itemId)
+    {
+        return AjaxResult.success(salaryItemService.selectSalaryItemById(itemId));
+    }
+
+    /**
+     * 新增薪酬项目
+     */
+    @PreAuthorize("@ss.hasPermi('system:item:add')")
+    @Log(title = "薪酬项目", businessType = BusinessType.INSERT)
+    @PostMapping
+    public AjaxResult add(@Validated @RequestBody SalaryItem salaryItem)
+    {
+        if (UserConstants.NOT_UNIQUE.equals(salaryItemService.checkItemCodeUnique(salaryItem)))
+        {
+            return AjaxResult.error("新增薪酬项目'" + salaryItem.getItemName() + "'失败，项目编码已存在");
+        }
+        else if (UserConstants.NOT_UNIQUE.equals(salaryItemService.checkItemNameUnique(salaryItem)))
+        {
+            return AjaxResult.error("新增薪酬项目'" + salaryItem.getItemName() + "'失败，项目名称已存在");
+        }
+        salaryItem.setCreateBy(getUsername());
+        return toAjax(salaryItemService.insertSalaryItem(salaryItem));
+    }
+
+    /**
+     * 修改薪酬项目
+     */
+    @PreAuthorize("@ss.hasPermi('system:item:edit')")
+    @Log(title = "薪酬项目", businessType = BusinessType.UPDATE)
+    @PutMapping
+    public AjaxResult edit(@Validated @RequestBody SalaryItem salaryItem)
+    {
+        if (UserConstants.NOT_UNIQUE.equals(salaryItemService.checkItemCodeUnique(salaryItem)))
+        {
+            return AjaxResult.error("修改薪酬项目'" + salaryItem.getItemName() + "'失败，项目编码已存在");
+        }
+        else if (UserConstants.NOT_UNIQUE.equals(salaryItemService.checkItemNameUnique(salaryItem)))
+        {
+            return AjaxResult.error("修改薪酬项目'" + salaryItem.getItemName() + "'失败，项目名称已存在");
+        }
+        salaryItem.setUpdateBy(getUsername());
+        return toAjax(salaryItemService.updateSalaryItem(salaryItem));
+    }
+
+    /**
+     * 删除薪酬项目
+     */
+    @PreAuthorize("@ss.hasPermi('system:item:remove')")
+    @Log(title = "薪酬项目", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{itemIds}")
+    public AjaxResult remove(@PathVariable Long[] itemIds)
+    {
+        return toAjax(salaryItemService.deleteSalaryItemByIds(itemIds));
+    }
+}
+```
+
+#### **第二部分：前端代码 (Vue.js)**
+
+**1. API 调用模块**
+
+创建文件：`RuoYi-Project/ruoyi-ui/src/api/system/salary/item.js`
+
+```javascript
+import request from '@/utils/request'
+
+// 查询薪酬项目列表
+export function listItem(query) {
+  return request({
+    url: '/system/item/list',
+    method: 'get',
+    params: query
+  })
+}
+
+// 查询薪酬项目详细
+export function getItem(itemId) {
+  return request({
+    url: '/system/item/' + itemId,
+    method: 'get'
+  })
+}
+
+// 新增薪酬项目
+export function addItem(data) {
+  return request({
+    url: '/system/item',
+    method: 'post',
+    data: data
+  })
+}
+
+// 修改薪酬项目
+export function updateItem(data) {
+  return request({
+    url: '/system/item',
+    method: 'put',
+    data: data
+  })
+}
+
+// 删除薪酬项目
+export function delItem(itemIds) {
+  return request({
+    url: '/system/item/' + itemIds,
+    method: 'delete'
+  })
+}
+
+// 导出薪酬项目
+export function exportItem(query) {
+  return request({
+    url: '/system/item/export',
+    method: 'get',
+    params: query,
+    responseType: 'blob' // 重要：处理文件下载
+  })
+}
+```
+
+**2. Vue 组件与页面**
+
+创建文件：`RuoYi-Project/ruoyi-ui/src/views/system/item/index.vue`
+
+```vue
+<template>
+  <div class="app-container">
+    <el-form :model="queryParams" ref="queryForm" :inline="true" v-show="showSearch" label-width="100px">
+      <el-form-item label="项目名称" prop="itemName">
+        <el-input
+          v-model="queryParams.itemName"
+          placeholder="请输入项目名称"
+          clearable
+          size="small"
+          @keyup.enter.native="handleQuery"
+        />
+      </el-form-item>
+      <el-form-item label="项目编码" prop="itemCode">
+        <el-input
+          v-model="queryParams.itemCode"
+          placeholder="请输入项目编码"
+          clearable
+          size="small"
+          @keyup.enter.native="handleQuery"
+        />
+      </el-form-item>
+      <el-form-item label="项目类型" prop="itemType">
+        <el-select v-model="queryParams.itemType" placeholder="请选择项目类型" clearable size="small">
+          <el-option
+            v-for="dict in itemTypeOptions"
+            :key="dict.dictValue"
+            :label="dict.dictLabel"
+            :value="dict.dictValue"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="状态" prop="status">
+        <el-select v-model="queryParams.status" placeholder="请选择状态" clearable size="small">
+          <el-option
+            v-for="dict in statusOptions"
+            :key="dict.dictValue"
+            :label="dict.dictLabel"
+            :value="dict.dictValue"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
+        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+      </el-form-item>
+    </el-form>
+
+    <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5">
+        <el-button
+          type="primary"
+          plain
+          icon="el-icon-plus"
+          size="mini"
+          @click="handleAdd"
+          v-hasPermi="['system:item:add']"
+        >新增</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="warning"
+          plain
+          icon="el-icon-download"
+          size="mini"
+          @click="handleExport"
+          v-hasPermi="['system:item:export']"
+        >导出</el-button>
+      </el-col>
+      <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
+    </el-row>
+
+    <el-table v-loading="loading" :data="itemList" @selection-change="handleSelectionChange">
+      <el-table-column type="selection" width="55" align="center" />
+      <el-table-column label="项目ID" align="center" prop="itemId" width="80" />
+      <el-table-column label="项目名称" align="center" prop="itemName" :show-overflow-tooltip="true" />
+      <el-table-column label="项目编码" align="center" prop="itemCode" width="120" />
+      <el-table-column label="项目类型" align="center" prop="itemType" :formatter="itemTypeFormat" width="100" />
+      <el-table-column label="是否计税" align="center" prop="isTaxable" :formatter="isTaxableFormat" width="100" />
+      <el-table-column label="项目性质" align="center" prop="isDeduction" :formatter="isDeductionFormat" width="100" />
+      <el-table-column label="状态" align="center" prop="status" :formatter="statusFormat" width="100">
+        <template slot-scope="scope">
+          <el-switch
+            v-model="scope.row.status"
+            active-value="0"
+            inactive-value="1"
+            @change="handleStatusChange(scope.row)"
+            v-hasPermi="['system:item:edit']"
+          ></el-switch>
+        </template>
+      </el-table-column>
+      <el-table-column label="备注" align="center" prop="remark" :show-overflow-tooltip="true" />
+      <el-table-column label="创建时间" align="center" prop="createTime" width="160">
+        <template slot-scope="scope">
+          <span>{{ parseTime(scope.row.createTime) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="180">
+        <template slot-scope="scope">
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-edit"
+            @click="handleUpdate(scope.row)"
+            v-hasPermi="['system:item:edit']"
+          >修改</el-button>
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-delete"
+            @click="handleDelete(scope.row)"
+            v-hasPermi="['system:item:remove']"
+          >删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <pagination
+      v-show="total>0"
+      :total="total"
+      :page.sync="queryParams.pageNum"
+      :page-size.sync="queryParams.pageSize"
+      @pagination="getList"
+    />
+
+    <!-- 添加或修改薪酬项目对话框 -->
+    <el-dialog :title="title" :visible.sync="open" width="600px" append-to-body>
+      <el-form ref="form" :model="form" :rules="rules" label-width="120px">
+        <el-form-item label="项目名称" prop="itemName">
+          <el-input v-model="form.itemName" placeholder="请输入项目名称" />
+        </el-form-item>
+        <el-form-item label="项目编码" prop="itemCode">
+          <el-input v-model="form.itemCode" placeholder="请输入项目编码" />
+        </el-form-item>
+        <el-form-item label="项目类型" prop="itemType">
+          <el-radio-group v-model="form.itemType">
+            <el-radio
+              v-for="dict in itemTypeOptions"
+              :key="dict.dictValue"
+              :label="dict.dictValue"
+            >{{dict.dictLabel}}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="form.itemType == '2'" label="计算公式" prop="calculationFormula">
+          <el-input v-model="form.calculationFormula" type="textarea" placeholder="请输入计算公式，例如：BASE * 0.15" rows="3" />
+        </el-form-item>
+        <el-form-item label="是否计入税前" prop="isTaxable">
+          <el-radio-group v-model="form.isTaxable">
+            <el-radio
+              v-for="dict in isTaxableOptions"
+              :key="dict.dictValue"
+              :label="dict.dictValue"
+            >{{dict.dictLabel}}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="项目性质" prop="isDeduction">
+          <el-radio-group v-model="form.isDeduction">
+            <el-radio
+              v-for="dict in isDeductionOptions"
+              :key="dict.dictValue"
+              :label="dict.dictValue"
+            >{{dict.dictLabel}}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="状态" prop="status">
+          <el-radio-group v-model="form.status">
+            <el-radio
+              v-for="dict in statusOptions"
+              :key="dict.dictValue"
+              :label="dict.dictValue"
+            >{{dict.dictLabel}}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="备注" prop="remark">
+          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="primary" @click="submitForm">确 定</el-button>
+        <el-button @click="cancel">取 消</el-button>
+      </div>
+    </el-dialog>
+  </div>
+</template>
+
+<script>
+import { listItem, getItem, delItem, addItem, updateItem, exportItem } from "@/api/system/salary/item";
+
+export default {
+  name: "SalaryItem",
+  data() {
+    return {
+      // 遮罩层
+      loading: true,
+      // 选中数组
+      ids: [],
+      // 非单个禁用
+      single: true,
+      // 非多个禁用
+      multiple: true,
+      // 显示搜索条件
+      showSearch: true,
+      // 总条数
+      total: 0,
+      // 薪酬项目表格数据
+      itemList: [],
+      // 弹出层标题
+      title: "",
+      // 是否显示弹出层
+      open: false,
+      // 查询参数
+      queryParams: {
+        pageNum: 1,
+        pageSize: 10,
+        itemName: undefined,
+        itemCode: undefined,
+        itemType: undefined,
+        status: undefined
+      },
+      // 表单参数
+      form: {},
+      // 表单校验
+      rules: {
+        itemName: [
+          { required: true, message: "项目名称不能为空", trigger: "blur" }
+        ],
+        itemCode: [
+          { required: true, message: "项目编码不能为空", trigger: "blur" }
+        ],
+        itemType: [
+          { required: true, message: "项目类型不能为空", trigger: "blur" }
+        ],
+        isTaxable: [
+          { required: true, message: "是否计入税前不能为空", trigger: "blur" }
+        ],
+        isDeduction: [
+          { required: true, message: "项目性质不能为空", trigger: "blur" }
+        ],
+        status: [
+          { required: true, message: "状态不能为空", trigger: "blur" }
+        ]
+      },
+      // 数据字典：项目类型、是否计税、项目性质、状态
+      itemTypeOptions: [],
+      isTaxableOptions: [],
+      isDeductionOptions: [],
+      statusOptions: []
+    };
+  },
+  created() {
+    this.getList();
+    this.getDicts("salary_item_type").then(response => {
+      this.itemTypeOptions = response.data;
+    });
+    this.getDicts("sys_yes_no").then(response => {
+      this.isTaxableOptions = response.data;
+    });
+    this.getDicts("salary_item_deduction").then(response => {
+      this.isDeductionOptions = response.data;
+    });
+    this.getDicts("sys_normal_disable").then(response => {
+      this.statusOptions = response.data;
+    });
+  },
+  methods: {
+    /** 查询薪酬项目列表 */
+    getList() {
+      this.loading = true;
+      listItem(this.queryParams).then(response => {
+        this.itemList = response.rows;
+        this.total = response.total;
+        this.loading = false;
+      });
+    },
+    // 项目类型字典翻译
+    itemTypeFormat(row, column) {
+      return this.selectDictLabel(this.itemTypeOptions, row.itemType);
+    },
+    // 是否计税字典翻译
+    isTaxableFormat(row, column) {
+      return this.selectDictLabel(this.isTaxableOptions, row.isTaxable);
+    },
+    // 项目性质字典翻译
+    isDeductionFormat(row, column) {
+      return this.selectDictLabel(this.isDeductionOptions, row.isDeduction);
+    },
+    // 状态字典翻译
+    statusFormat(row, column) {
+      return this.selectDictLabel(this.statusOptions, row.status);
+    },
+    // 取消按钮
+    cancel() {
+      this.open = false;
+      this.reset();
+    },
+    // 表单重置
+    reset() {
+      this.form = {
+        itemId: undefined,
+        itemName: undefined,
+        itemCode: undefined,
+        itemType: "1",
+        calculationFormula: undefined,
+        isTaxable: "1",
+        isDeduction: "0",
+        status: "0",
+        remark: undefined
+      };
+      this.resetForm("form");
+    },
+    /** 搜索按钮操作 */
+    handleQuery() {
+      this.queryParams.pageNum = 1;
+      this.getList();
+    },
+    /** 重置按钮操作 */
+    resetQuery() {
+      this.resetForm("queryForm");
+      this.handleQuery();
+    },
+    /** 新增按钮操作 */
+    handleAdd() {
+      this.reset();
+      this.open = true;
+      this.title = "添加薪酬项目";
+    },
+    /** 修改按钮操作 */
+    handleUpdate(row) {
+      this.reset();
+      const itemId = row.itemId || this.ids;
+      getItem(itemId).then(response => {
+        this.form = response.data;
+        this.open = true;
+        this.title = "修改薪酬项目";
+      });
+    },
+    /** 状态修改 */
+    handleStatusChange(row) {
+      let text = row.status === "0" ? "启用" : "停用";
+      this.$modal.confirm('确认要"' + text + '""' + row.itemName + '"项目吗？').then(function() {
+        return updateItem(row);
+      }).then(() => {
+        this.$modal.msgSuccess(text + "成功");
+      }).catch(function() {
+        row.status = row.status === "0" ? "1" : "0";
+      });
+    },
+    /** 提交按钮 */
+    submitForm() {
+      this.$refs["form"].validate(valid => {
+        if (valid) {
+          if (this.form.itemId != null) {
+            updateItem(this.form).then(response => {
+              this.$modal.msgSuccess("修改成功");
+              this.open = false;
+              this.getList();
+            });
+          } else {
+            addItem(this.form).then(response => {
+              this.$modal.msgSuccess("新增成功");
+              this.open = false;
+              this.getList();
+            });
+          }
+        }
+      });
+    },
+    /** 删除按钮操作 */
+    handleDelete(row) {
+      const itemIds = row.itemId || this.ids;
+      this.$modal.confirm('是否确认删除薪酬项目ID为"' + itemIds + '"的数据项？').then(function() {
+        return delItem(itemIds);
+      }).then(() => {
+        this.getList();
+        this.$modal.msgSuccess("删除成功");
+      }).catch(() => {});
+    },
+    /** 导出按钮操作 */
+    handleExport() {
+      const queryParams = this.queryParams;
+      this.$modal.confirm('是否确认导出所有薪酬项目数据项？').then(() => {
+        this.exportLoading = true;
+        return exportItem(queryParams);
+      }).then(response => {
+        this.download(response, "薪酬项目数据");
+        this.exportLoading = false;
+      }).catch(() => {});
+    }
+  }
+};
+</script>
+```
+
+#### **第三部分：系统集成配置**
+
+**1. 菜单SQL (在若依管理后台执行)**
+```sql
+-- 父菜单（系统管理）
+INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+VALUES ('薪酬管理', 1, 6, 'salary', NULL, 1, 0, 'M', '0', '0', '', 'money', 'admin', sysdate(), '', NULL, '');
+
+-- 获取上面插入的父菜单ID
+SELECT @parentId := LAST_INSERT_ID();
+
+-- 子菜单（薪酬项目设置）
+INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+VALUES ('薪酬项目设置', @parentId, 1, 'item', 'system/item/index', 1, 0, 'C', '0', '0', 'system:item:list', '#', 'admin', sysdate(), '', NULL, '');
+
+-- 获取上面插入的子菜单ID
+SELECT @childId := LAST_INSERT_ID();
+
+-- 按钮权限
+INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+VALUES
+('薪酬项目查询', @childId, 1, '#', '', 1, 0, 'F', '0', '0', 'system:item:query', '#', 'admin', sysdate(), '', NULL, ''),
+('薪酬项目新增', @childId, 2, '#', '', 1, 0, 'F', '0', '0', 'system:item:add', '#', 'admin', sysdate(), '', NULL, ''),
+('薪酬项目修改', @childId, 3, '#', '', 1, 0, 'F', '0', '0', 'system:item:edit', '#', 'admin', sysdate(), '', NULL, ''),
+('薪酬项目删除', @childId, 4, '#', '', 1, 0, 'F', '0', '0', 'system:item:remove', '#', 'admin', sysdate(), '', NULL, ''),
+('薪酬项目导出', @childId, 5, '#', '', 1, 0, 'F', '0', '0', 'system:item:export', '#', 'admin', sysdate(), '', NULL, '');
+```
+
+**2. 数据字典SQL**
+```sql
+-- 项目类型
+INSERT INTO sys_dict_type (dict_name, dict_type, status, create_by, create_time, update_by, update_time, remark)
+VALUES ('项目类型', 'salary_item_type', '0', 'admin', sysdate(), '', NULL, '薪酬项目类型列表');
+
+INSERT INTO sys_dict_data (dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, update_by, update_time, remark)
+VALUES
+('固定项', '1', 'salary_item_type', '', 'primary', 'Y', '0', 'admin', sysdate(), '', NULL, ''),
+('计算项', '2', 'salary_item_type', '', 'success', 'N', '0', 'admin', sysdate(), '', NULL, '');
+
+-- 项目性质
+INSERT INTO sys_dict_type (dict_name, dict_type, status, create_by, create_time, update_by, update_time, remark)
+VALUES ('项目性质', 'salary_item_deduction', '0', 'admin', sysdate(), '', NULL, '薪酬项目性质列表');
+
+INSERT INTO sys_dict_data (dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, update_by, update_time, remark)
+VALUES
+('收入项', '0', 'salary_item_deduction', '', 'success', 'Y', '0', 'admin', sysdate(), '', NULL, ''),
+('扣款项', '1', 'salary_item_deduction', '', 'danger', 'N', '0', 'admin', sysdate(), '', NULL, '');
+```
+
+**3. 创建数据库表SQL**
+```sql
+CREATE TABLE `salary__item` (
+  `item_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '项目ID',
+  `item_name` varchar(50) NOT NULL COMMENT '项目名称',
+  `item_code` varchar(30) NOT NULL COMMENT '项目编码',
+  `item_type` char(1) NOT NULL DEFAULT '1' COMMENT '项目类型（1固定项 2计算项）',
+  `calculation_formula` varchar(500) DEFAULT NULL COMMENT '计算公式',
+  `is_taxable` char(1) NOT NULL DEFAULT '1' COMMENT '是否计入税前（0否 1是）',
+  `is_deduction` char(1) NOT NULL DEFAULT '0' COMMENT '项目性质（0收入项 1扣款项）',
+  `status` char(1) NOT NULL DEFAULT '0' COMMENT '状态（0正常 1停用）',
+  `remark` varchar(500) DEFAULT NULL COMMENT '备注',
+  `create_by` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`item_id`),
+  UNIQUE KEY `item_code` (`item_code`),
+  UNIQUE KEY `item_name` (`item_name`)
+) ENGINE=InnoDB AUTO_INCREMENT=100 DEFAULT CHARSET=utf8mb4 COMMENT='薪酬项目设置表';
+```
+
+---
+
+### **使用说明**
+
+1.  **执行SQL**： 将 `第三部分：系统集成配置` 中的SQL脚本在若依项目的数据库中按顺序执行。
+2.  **放置后端代码**： 将 `第一部分：后端代码` 中的Java文件放入RuoYi项目的对应目录。
+3.  **放置前端代码**： 将 `第二部分：前端代码` 中的JS和Vue文件放入RuoYi-Vue项目的对应目录。
+4.  **重启项目**： 重启后端Spring Boot服务和前端npm服务。
+5.  **访问系统**： 登录若依系统，您应该在 **系统管理 -> 薪酬管理** 下看到 **薪酬项目设置** 菜单，并可以进行所有CRUD操作。
+
+您可以将此回复中的 **薪酬项目设置** 模块代码完整地复制给 `trae cn`。

@@ -1,0 +1,1466 @@
+模块三：员工薪酬档案 (Employee Salary Files) 代码实现
+第一部分：后端代码 (Spring Boot)
+1. 实体类 (Entity)
+
+主表实体：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/domain/SalaryEmployeeFiles.java
+
+java
+package com.ruoyi.system.domain;
+
+import java.util.Date;
+import java.util.List;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.ruoyi.common.annotation.Excel;
+import com.ruoyi.common.core.domain.BaseEntity;
+import javax.validation.constraints.*;
+
+/**
+ * 员工薪酬档案对象 salary_employee_files
+ */
+public class SalaryEmployeeFiles extends BaseEntity
+{
+    private static final long serialVersionUID = 1L;
+
+    /** 主键ID */
+    private Long id;
+
+    /** 员工ID */
+    private Long empId;
+
+    /** 员工姓名 */
+    @Excel(name = "员工姓名")
+    @NotBlank(message = "员工不能为空")
+    private String empName;
+
+    /** 部门ID */
+    private Long deptId;
+
+    /** 部门名称 */
+    @Excel(name = "部门名称")
+    private String deptName;
+
+    /** 采用的薪酬标准ID */
+    private Long standardId;
+
+    /** 薪酬标准名称 */
+    @Excel(name = "薪酬标准")
+    private String standardName;
+
+    /** 方案生效日期 */
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    @Excel(name = "生效日期", width = 30, dateFormat = "yyyy-MM-dd")
+    @NotNull(message = "生效日期不能为空")
+    private Date effectiveDate;
+
+    /** 方案失效日期 */
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    @Excel(name = "失效日期", width = 30, dateFormat = "yyyy-MM-dd")
+    private Date expiryDate;
+
+    /** 状态（0:历史方案, 1:当前生效方案） */
+    private String status;
+
+    /** 员工薪酬明细信息 */
+    private List<SalaryEmployeeDetail> detailList;
+
+    // getter and setter 方法
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+
+    public Long getEmpId() { return empId; }
+    public void setEmpId(Long empId) { this.empId = empId; }
+
+    public String getEmpName() { return empName; }
+    public void setEmpName(String empName) { this.empName = empName; }
+
+    public Long getDeptId() { return deptId; }
+    public void setDeptId(Long deptId) { this.deptId = deptId; }
+
+    public String getDeptName() { return deptName; }
+    public void setDeptName(String deptName) { this.deptName = deptName; }
+
+    public Long getStandardId() { return standardId; }
+    public void setStandardId(Long standardId) { this.standardId = standardId; }
+
+    public String getStandardName() { return standardName; }
+    public void setStandardName(String standardName) { this.standardName = standardName; }
+
+    public Date getEffectiveDate() { return effectiveDate; }
+    public void setEffectiveDate(Date effectiveDate) { this.effectiveDate = effectiveDate; }
+
+    public Date getExpiryDate() { return expiryDate; }
+    public void setExpiryDate(Date expiryDate) { this.expiryDate = expiryDate; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public List<SalaryEmployeeDetail> getDetailList() { return detailList; }
+    public void setDetailList(List<SalaryEmployeeDetail> detailList) { this.detailList = detailList; }
+
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
+            .append("id", getId())
+            .append("empId", getEmpId())
+            .append("empName", getEmpName())
+            .append("deptId", getDeptId())
+            .append("deptName", getDeptName())
+            .append("standardId", getStandardId())
+            .append("standardName", getStandardName())
+            .append("effectiveDate", getEffectiveDate())
+            .append("expiryDate", getExpiryDate())
+            .append("status", getStatus())
+            .append("remark", getRemark())
+            .append("createBy", getCreateBy())
+            .append("createTime", getCreateTime())
+            .append("updateBy", getUpdateBy())
+            .append("updateTime", getUpdateTime())
+            .append("detailList", getDetailList())
+            .toString();
+    }
+}
+明细表实体：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/domain/SalaryEmployeeDetail.java
+
+java
+package com.ruoyi.system.domain;
+
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
+import com.ruoyi.common.core.domain.BaseEntity;
+import java.math.BigDecimal;
+
+/**
+ * 员工薪酬明细对象 salary__employee_detail
+ */
+public class SalaryEmployeeDetail extends BaseEntity
+{
+    private static final long serialVersionUID = 1L;
+
+    /** 明细ID */
+    private Long detailId;
+
+    /** 档案主表ID */
+    private Long empFilesId;
+
+    /** 项目ID */
+    private Long itemId;
+
+    /** 项目名称 */
+    private String itemName;
+
+    /** 项目编码 */
+    private String itemCode;
+
+    /** 项目值 (最终生效的金额) */
+    private BigDecimal itemValue;
+
+    // getter and setter 方法
+    public Long getDetailId() { return detailId; }
+    public void setDetailId(Long detailId) { this.detailId = detailId; }
+
+    public Long getEmpFilesId() { return empFilesId; }
+    public void setEmpFilesId(Long empFilesId) { this.empFilesId = empFilesId; }
+
+    public Long getItemId() { return itemId; }
+    public void setItemId(Long itemId) { this.itemId = itemId; }
+
+    public String getItemName() { return itemName; }
+    public void setItemName(String itemName) { this.itemName = itemName; }
+
+    public String getItemCode() { return itemCode; }
+    public void setItemCode(String itemCode) { this.itemCode = itemCode; }
+
+    public BigDecimal getItemValue() { return itemValue; }
+    public void setItemValue(BigDecimal itemValue) { this.itemValue = itemValue; }
+
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
+            .append("detailId", getDetailId())
+            .append("empFilesId", getEmpFilesId())
+            .append("itemId", getItemId())
+            .append("itemName", getItemName())
+            .append("itemCode", getItemCode())
+            .append("itemValue", getItemValue())
+            .toString();
+    }
+}
+2. Mapper 接口
+
+主表Mapper：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/mapper/SalaryEmployeeFilesMapper.java
+
+java
+package com.ruoyi.system.mapper;
+
+import java.util.List;
+import com.ruoyi.system.domain.SalaryEmployeeFiles;
+
+/**
+ * 员工薪酬档案Mapper接口
+ */
+public interface SalaryEmployeeFilesMapper 
+{
+    /**
+     * 查询员工薪酬档案
+     */
+    public SalaryEmployeeFiles selectSalaryEmployeeFilesById(Long id);
+
+    /**
+     * 查询员工薪酬档案列表
+     */
+    public List<SalaryEmployeeFiles> selectSalaryEmployeeFilesList(SalaryEmployeeFiles salaryEmployeeFiles);
+
+    /**
+     * 查询员工当前生效的薪酬方案
+     */
+    public SalaryEmployeeFiles selectCurrentActivePlanByEmpId(Long empId);
+
+    /**
+     * 新增员工薪酬档案
+     */
+    public int insertSalaryEmployeeFiles(SalaryEmployeeFiles salaryEmployeeFiles);
+
+    /**
+     * 修改员工薪酬档案
+     */
+    public int updateSalaryEmployeeFiles(SalaryEmployeeFiles salaryEmployeeFiles);
+
+    /**
+     * 删除员工薪酬档案
+     */
+    public int deleteSalaryEmployeeFilesById(Long id);
+
+    /**
+     * 批量删除员工薪酬档案
+     */
+    public int deleteSalaryEmployeeFilesByIds(Long[] ids);
+
+    /**
+     * 作废旧方案（将状态更新为0，并设置失效日期）
+     */
+    public int expireOldPlan(SalaryEmployeeFiles oldPlan);
+}
+主表Mapper XML：RuoYi-Project/ruoyi-system/src/main/resources/mapper/system/SalaryEmployeeFilesMapper.xml
+
+xml
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SalaryEmployeeFilesMapper">
+    
+    <resultMap type="SalaryEmployeeFiles" id="SalaryEmployeeFilesResult">
+        <result property="id" column="id" />
+        <result property="empId" column="emp_id" />
+        <result property="empName" column="emp_name" />
+        <result property="deptId" column="dept_id" />
+        <result property="deptName" column="dept_name" />
+        <result property="standardId" column="standard_id" />
+        <result property="standardName" column="standard_name" />
+        <result property="effectiveDate" column="effective_date" />
+        <result property="expiryDate" column="expiry_date" />
+        <result property="status" column="status" />
+        <result property="remark" column="remark" />
+        <result property="createBy" column="create_by" />
+        <result property="createTime" column="create_time" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTime" column="update_time" />
+    </resultMap>
+
+    <sql id="selectSalaryEmployeeFilesVo">
+        select id, emp_id, emp_name, dept_id, dept_name, standard_id, standard_name, effective_date, expiry_date, status, remark, create_by, create_time, update_by, update_time from salary__employee_files
+    </sql>
+
+    <select id="selectSalaryEmployeeFilesById" parameterType="Long" resultMap="SalaryEmployeeFilesResult">
+        <include refid="selectSalaryEmployeeFilesVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectSalaryEmployeeFilesList" parameterType="SalaryEmployeeFiles" resultMap="SalaryEmployeeFilesResult">
+        <include refid="selectSalaryEmployeeFilesVo"/>
+        <where>  
+            <if test="empName != null and empName != ''"> and emp_name like concat('%', #{empName}, '%')</if>
+            <if test="deptId != null and deptId != ''"> and dept_id = #{deptId}</if>
+            <if test="status != null and status != ''"> and status = #{status}</if>
+            <!-- 关键查询：默认只查询当前生效的方案 -->
+            <if test="status == null or status == ''"> and status = '1' </if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <select id="selectCurrentActivePlanByEmpId" parameterType="Long" resultMap="SalaryEmployeeFilesResult">
+        <include refid="selectSalaryEmployeeFilesVo"/>
+        where emp_id = #{empId} and status = '1'
+    </select>
+
+    <insert id="insertSalaryEmployeeFiles" parameterType="SalaryEmployeeFiles" useGeneratedKeys="true" keyProperty="id">
+        insert into salary__employee_files
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="empId != null">emp_id,</if>
+            <if test="empName != null and empName != ''">emp_name,</if>
+            <if test="deptId != null">dept_id,</if>
+            <if test="deptName != null and deptName != ''">dept_name,</if>
+            <if test="standardId != null">standard_id,</if>
+            <if test="standardName != null and standardName != ''">standard_name,</if>
+            <if test="effectiveDate != null">effective_date,</if>
+            <if test="expiryDate != null">expiry_date,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="remark != null">remark,</if>
+            <if test="createBy != null">create_by,</if>
+            create_time
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="empId != null">#{empId},</if>
+            <if test="empName != null and empName != ''">#{empName},</if>
+            <if test="deptId != null">#{deptId},</if>
+            <if test="deptName != null and deptName != ''">#{deptName},</if>
+            <if test="standardId != null">#{standardId},</if>
+            <if test="standardName != null and standardName != ''">#{standardName},</if>
+            <if test="effectiveDate != null">#{effectiveDate},</if>
+            <if test="expiryDate != null">#{expiryDate},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="createBy != null">#{createBy},</if>
+            sysdate()
+         </trim>
+    </insert>
+
+    <update id="updateSalaryEmployeeFiles" parameterType="SalaryEmployeeFiles">
+        update salary__employee_files
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="empId != null">emp_id = #{empId},</if>
+            <if test="empName != null and empName != ''">emp_name = #{empName},</if>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="deptName != null and deptName != ''">dept_name = #{deptName},</if>
+            <if test="standardId != null">standard_id = #{standardId},</if>
+            <if test="standardName != null and standardName != ''">standard_name = #{standardName},</if>
+            <if test="effectiveDate != null">effective_date = #{effectiveDate},</if>
+            <if test="expiryDate != null">expiry_date = #{expiryDate},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where id = #{id}
+    </update>
+
+    <update id="expireOldPlan" parameterType="SalaryEmployeeFiles">
+        update salary__employee_files
+        set status = '0', expiry_date = #{expiryDate}, update_by = #{updateBy}, update_time = sysdate()
+        where id = #{id}
+    </update>
+
+    <delete id="deleteSalaryEmployeeFilesById" parameterType="Long">
+        delete from salary__employee_files where id = #{id}
+    </delete>
+
+    <delete id="deleteSalaryEmployeeFilesByIds" parameterType="String">
+        delete from salary__employee_files where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>
+明细表Mapper：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/mapper/SalaryEmployeeDetailMapper.java
+
+java
+package com.ruoyi.system.mapper;
+
+import java.util.List;
+import com.ruoyi.system.domain.SalaryEmployeeDetail;
+
+/**
+ * 员工薪酬明细Mapper接口
+ */
+public interface SalaryEmployeeDetailMapper 
+{
+    /**
+     * 批量新增员工薪酬明细
+     */
+    public int batchSalaryEmployeeDetail(List<SalaryEmployeeDetail> salaryEmployeeDetailList);
+
+    /**
+     * 通过档案主表ID删除薪酬明细信息
+     */
+    public int deleteSalaryEmployeeDetailByFilesId(Long filesId);
+
+    /**
+     * 通过档案主表ID批量删除薪酬明细信息
+     */
+    public int deleteSalaryEmployeeDetailByFilesIds(Long[] filesIds);
+
+    /**
+     * 通过档案主表ID查询薪酬明细
+     */
+    public List<SalaryEmployeeDetail> selectSalaryEmployeeDetailByFilesId(Long filesId);
+}
+明细表Mapper XML：RuoYi-Project/ruoyi-system/src/main/resources/mapper/system/SalaryEmployeeDetailMapper.xml
+
+xml
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SalaryEmployeeDetailMapper">
+    
+    <resultMap type="SalaryEmployeeDetail" id="SalaryEmployeeDetailResult">
+        <result property="detailId" column="detail_id" />
+        <result property="empFilesId" column="emp_files_id" />
+        <result property="itemId" column="item_id" />
+        <result property="itemName" column="item_name" />
+        <result property="itemCode" column="item_code" />
+        <result property="itemValue" column="item_value" />
+    </resultMap>
+
+    <sql id="selectSalaryEmployeeDetailVo">
+        select detail_id, emp_files_id, item_id, item_name, item_code, item_value from salary__employee_detail
+    </sql>
+
+    <select id="selectSalaryEmployeeDetailByFilesId" parameterType="Long" resultMap="SalaryEmployeeDetailResult">
+        <include refid="selectSalaryEmployeeDetailVo"/>
+        where emp_files_id = #{filesId}
+    </select>
+
+    <insert id="batchSalaryEmployeeDetail">
+        insert into salary__employee_detail(emp_files_id, item_id, item_name, item_code, item_value) values
+        <foreach item="item" collection="list" separator=",">
+            (#{item.empFilesId}, #{item.itemId}, #{item.itemName}, #{item.itemCode}, #{item.itemValue})
+        </foreach>
+    </insert>
+
+    <delete id="deleteSalaryEmployeeDetailByFilesId" parameterType="Long">
+        delete from salary__employee_detail where emp_files_id = #{filesId}
+    </delete>
+
+    <delete id="deleteSalaryEmployeeDetailByFilesIds" parameterType="String">
+        delete from salary__employee_detail where emp_files_id in 
+        <foreach item="filesId" collection="array" open="(" separator="," close=")">
+            #{filesId}
+        </foreach>
+    </delete>
+
+</mapper>
+3. Service 层
+
+主表Service接口：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/service/ISalaryEmployeeFilesService.java
+
+java
+package com.ruoyi.system.service;
+
+import java.util.List;
+import com.ruoyi.system.domain.SalaryEmployeeFiles;
+
+/**
+ * 员工薪酬档案Service接口
+ */
+public interface ISalaryEmployeeFilesService 
+{
+    /**
+     * 查询员工薪酬档案
+     */
+    public SalaryEmployeeFiles selectSalaryEmployeeFilesById(Long id);
+
+    /**
+     * 查询员工薪酬档案列表
+     */
+    public List<SalaryEmployeeFiles> selectSalaryEmployeeFilesList(SalaryEmployeeFiles salaryEmployeeFiles);
+
+    /**
+     * 查询员工当前生效的薪酬方案
+     */
+    public SalaryEmployeeFiles selectCurrentActivePlanByEmpId(Long empId);
+
+    /**
+     * 新增员工薪酬档案（包含历史版本管理逻辑）
+     */
+    public int insertSalaryEmployeeFiles(SalaryEmployeeFiles salaryEmployeeFiles);
+
+    /**
+     * 修改员工薪酬档案
+     */
+    public int updateSalaryEmployeeFiles(SalaryEmployeeFiles salaryEmployeeFiles);
+
+    /**
+     * 批量删除员工薪酬档案
+     */
+    public int deleteSalaryEmployeeFilesByIds(Long[] ids);
+
+    /**
+     * 删除员工薪酬档案信息
+     */
+    public int deleteSalaryEmployeeFilesById(Long id);
+
+    /**
+     * 查询员工的历史薪酬方案列表
+     */
+    public List<SalaryEmployeeFiles> selectHistoryPlansByEmpId(Long empId);
+}
+主表Service实现：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/service/impl/SalaryEmployeeFilesServiceImpl.java
+
+java
+package com.ruoyi.system.service.impl;
+
+import java.util.Date;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.ruoyi.system.mapper.SalaryEmployeeFilesMapper;
+import com.ruoyi.system.mapper.SalaryEmployeeDetailMapper;
+import com.ruoyi.system.domain.SalaryEmployeeFiles;
+import com.ruoyi.system.domain.SalaryEmployeeDetail;
+import com.ruoyi.system.service.ISalaryEmployeeFilesService;
+import com.ruoyi.common.utils.DateUtils;
+import com.ruoyi.common.utils.SecurityUtils;
+
+/**
+ * 员工薪酬档案Service业务层处理
+ */
+@Service
+public class SalaryEmployeeFilesServiceImpl implements ISalaryEmployeeFilesService 
+{
+    @Autowired
+    private SalaryEmployeeFilesMapper salaryEmployeeFilesMapper;
+
+    @Autowired
+    private SalaryEmployeeDetailMapper salaryEmployeeDetailMapper;
+
+    /**
+     * 查询员工薪酬档案
+     */
+    @Override
+    public SalaryEmployeeFiles selectSalaryEmployeeFilesById(Long id)
+    {
+        SalaryEmployeeFiles salaryEmployeeFiles = salaryEmployeeFilesMapper.selectSalaryEmployeeFilesById(id);
+        if (salaryEmployeeFiles != null) {
+            // 查询明细信息
+            List<SalaryEmployeeDetail> detailList = salaryEmployeeDetailMapper.selectSalaryEmployeeDetailByFilesId(id);
+            salaryEmployeeFiles.setDetailList(detailList);
+        }
+        return salaryEmployeeFiles;
+    }
+
+    /**
+     * 查询员工薪酬档案列表
+     */
+    @Override
+    public List<SalaryEmployeeFiles> selectSalaryEmployeeFilesList(SalaryEmployeeFiles salaryEmployeeFiles)
+    {
+        return salaryEmployeeFilesMapper.selectSalaryEmployeeFilesList(salaryEmployeeFiles);
+    }
+
+    /**
+     * 查询员工当前生效的薪酬方案
+     */
+    @Override
+    public SalaryEmployeeFiles selectCurrentActivePlanByEmpId(Long empId)
+    {
+        return salaryEmployeeFilesMapper.selectCurrentActivePlanByEmpId(empId);
+    }
+
+    /**
+     * 新增员工薪酬档案 (核心业务逻辑：历史版本管理)
+     */
+    @Override
+    @Transactional
+    public int insertSalaryEmployeeFiles(SalaryEmployeeFiles salaryEmployeeFiles)
+    {
+        // 1. 设置当前用户
+        String username = SecurityUtils.getUsername();
+        salaryEmployeeFiles.setCreateBy(username);
+        
+        // 2. 设置状态为'1' (当前生效方案)
+        salaryEmployeeFiles.setStatus("1");
+        
+        // 3. 【关键】查找该员工当前是否已有生效方案
+        SalaryEmployeeFiles oldActivePlan = selectCurrentActivePlanByEmpId(salaryEmployeeFiles.getEmpId());
+        if (oldActivePlan != null) {
+            // 4. 如果存在旧方案，则将其作废（状态置为0，失效日期设为新方案生效日期的前一天）
+            oldActivePlan.setStatus("0");
+            // 计算新方案生效日期的前一天
+            Date dayBeforeNewEffectiveDate = DateUtils.addDays(salaryEmployeeFiles.getEffectiveDate(), -1);
+            oldActivePlan.setExpiryDate(dayBeforeNewEffectiveDate);
+            oldActivePlan.setUpdateBy(username);
+            // 执行更新操作，作废旧方案
+            salaryEmployeeFilesMapper.expireOldPlan(oldActivePlan);
+        }
+        
+        // 5. 插入新的薪酬方案
+        int rows = salaryEmployeeFilesMapper.insertSalaryEmployeeFiles(salaryEmployeeFiles);
+        
+        // 6. 插入明细数据
+        insertSalaryEmployeeDetail(salaryEmployeeFiles);
+        return rows;
+    }
+
+    /**
+     * 修改员工薪酬档案
+     */
+    @Override
+    @Transactional
+    public int updateSalaryEmployeeFiles(SalaryEmployeeFiles salaryEmployeeFiles)
+    {
+        // 删除原有明细数据
+        salaryEmployeeDetailMapper.deleteSalaryEmployeeDetailByFilesId(salaryEmployeeFiles.getId());
+        // 新增明细数据
+        insertSalaryEmployeeDetail(salaryEmployeeFiles);
+        return salaryEmployeeFilesMapper.updateSalaryEmployeeFiles(salaryEmployeeFiles);
+    }
+
+    /**
+     * 批量删除员工薪酬档案
+     */
+    @Override
+    @Transactional
+    public int deleteSalaryEmployeeFilesByIds(Long[] ids)
+    {
+        // 删除明细数据
+        salaryEmployeeDetailMapper.deleteSalaryEmployeeDetailByFilesIds(ids);
+        return salaryEmployeeFilesMapper.deleteSalaryEmployeeFilesByIds(ids);
+    }
+
+    /**
+     * 删除员工薪酬档案信息
+     */
+    @Override
+    @Transactional
+    public int deleteSalaryEmployeeFilesById(Long id)
+    {
+        // 删除明细数据
+        salaryEmployeeDetailMapper.deleteSalaryEmployeeDetailByFilesId(id);
+        return salaryEmployeeFilesMapper.deleteSalaryEmployeeFilesById(id);
+    }
+
+    /**
+     * 查询员工的历史薪酬方案列表
+     */
+    @Override
+    public List<SalaryEmployeeFiles> selectHistoryPlansByEmpId(Long empId)
+    {
+        SalaryEmployeeFiles query = new SalaryEmployeeFiles();
+        query.setEmpId(empId);
+        query.setStatus("0"); // 查询历史方案
+        return salaryEmployeeFilesMapper.selectSalaryEmployeeFilesList(query);
+    }
+
+    /**
+     * 新增员工薪酬明细信息
+     */
+    public void insertSalaryEmployeeDetail(SalaryEmployeeFiles salaryEmployeeFiles)
+    {
+        List<SalaryEmployeeDetail> detailList = salaryEmployeeFiles.getDetailList();
+        if (detailList != null && !detailList.isEmpty())
+        {
+            for (SalaryEmployeeDetail detail : detailList)
+            {
+                detail.setEmpFilesId(salaryEmployeeFiles.getId());
+            }
+            salaryEmployeeDetailMapper.batchSalaryEmployeeDetail(detailList);
+        }
+    }
+}
+4. Controller 层
+
+RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/controller/SalaryEmployeeFilesController.java
+
+java
+package com.ruoyi.system.controller;
+
+import java.util.List;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import com.ruoyi.common.annotation.Log;
+import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.system.domain.SalaryEmployeeFiles;
+import com.ruoyi.system.service.ISalaryEmployeeFilesService;
+
+/**
+ * 员工薪酬档案信息Controller
+ * 访问路径: /system/files
+ * 【重要】确保前端请求的路径与此处定义的 @RequestMapping 一致，避免404错误。
+ */
+@RestController
+@RequestMapping("/system/files")
+public class SalaryEmployeeFilesController extends BaseController
+{
+    @Autowired
+    private ISalaryEmployeeFilesService salaryEmployeeFilesService;
+
+    /**
+     * 查询员工薪酬档案列表
+     * 默认只查询当前生效的方案 (status = '1')
+     */
+    @PreAuthorize("@ss.hasPermi('system:files:list')")
+    @GetMapping("/list")
+    public TableDataInfo list(SalaryEmployeeFiles salaryEmployeeFiles)
+    {
+        startPage();
+        List<SalaryEmployeeFiles> list = salaryEmployeeFilesService.selectSalaryEmployeeFilesList(salaryEmployeeFiles);
+        return getDataTable(list);
+    }
+
+    /**
+     * 导出员工薪酬档案列表
+     */
+    @PreAuthorize("@ss.hasPermi('system:files:export')")
+    @Log(title = "员工薪酬档案", businessType = BusinessType.EXPORT)
+    @GetMapping("/export")
+    public AjaxResult export(SalaryEmployeeFiles salaryEmployeeFiles)
+    {
+        List<SalaryEmployeeFiles> list = salaryEmployeeFilesService.selectSalaryEmployeeFilesList(salaryEmployeeFiles);
+        ExcelUtil<SalaryEmployeeFiles> util = new ExcelUtil<SalaryEmployeeFiles>(SalaryEmployeeFiles.class);
+        return util.exportExcel(list, "员工薪酬档案数据");
+    }
+
+    /**
+     * 获取员工薪酬档案详细信息
+     * 【重要】URL中的变量名 {id} 必须与 @PathVariable 中的变量名一致，避免400错误。
+     */
+    @PreAuthorize("@ss.hasPermi('system:files:query')")
+    @GetMapping(value = "/{id}")
+    public AjaxResult getInfo(@PathVariable("id") Long id)
+    {
+        return AjaxResult.success(salaryEmployeeFilesService.selectSalaryEmployeeFilesById(id));
+    }
+
+    /**
+     * 获取员工当前生效的薪酬方案
+     */
+    @PreAuthorize("@ss.hasPermi('system:files:query')")
+    @GetMapping("/current/{empId}")
+    public AjaxResult getCurrentPlan(@PathVariable("empId") Long empId) {
+        return AjaxResult.success(salaryEmployeeFilesService.selectCurrentActivePlanByEmpId(empId));
+    }
+
+    /**
+     * 获取员工的历史薪酬方案列表
+     */
+    @PreAuthorize("@ss.hasPermi('system:files:query')")
+    @GetMapping("/history/{empId}")
+    public AjaxResult getHistoryPlans(@PathVariable("empId") Long empId) {
+        return AjaxResult.success(salaryEmployeeFilesService.selectHistoryPlansByEmpId(empId));
+    }
+
+    /**
+     * 新增员工薪酬档案
+     * 【重要】@RequestBody 注解确保能正确接收JSON参数，避免400错误。
+     */
+    @PreAuthorize("@ss.hasPermi('system:files:add')")
+    @Log(title = "员工薪酬档案", businessType = BusinessType.INSERT)
+    @PostMapping
+    public AjaxResult add(@Validated @RequestBody SalaryEmployeeFiles salaryEmployeeFiles)
+    {
+        // 业务校验：生效日期不能早于今天
+        if (salaryEmployeeFiles.getEffectiveDate().before(new Date())) {
+            return AjaxResult.error("生效日期不能早于当前日期");
+        }
+        // 业务校验：必须有关联的员工
+        if (salaryEmployeeFiles.getEmpId() == null) {
+            return AjaxResult.error("请选择员工");
+        }
+        // 业务校验：明细列表不能为空
+        if (salaryEmployeeFiles.getDetailList() == null || salaryEmployeeFiles.getDetailList().isEmpty()) {
+            return AjaxResult.error("薪酬明细不能为空");
+        }
+
+        return toAjax(salaryEmployeeFilesService.insertSalaryEmployeeFiles(salaryEmployeeFiles));
+    }
+
+    /**
+     * 修改员工薪酬档案
+     */
+    @PreAuthorize("@ss.hasPermi('system:files:edit')")
+    @Log(title = "员工薪酬档案", businessType = BusinessType.UPDATE)
+    @PutMapping
+    public AjaxResult edit(@Validated @RequestBody SalaryEmployeeFiles salaryEmployeeFiles)
+    {
+        return toAjax(salaryEmployeeFilesService.updateSalaryEmployeeFiles(salaryEmployeeFiles));
+    }
+
+    /**
+     * 删除员工薪酬档案
+     * 【重要】URL路径变量 {ids} 与 @PathVariable 变量名一致，且参数传递正确，避免404/400。
+     */
+    @PreAuthorize("@ss.hasPermi('system:files:remove')")
+    @Log(title = "员工薪酬档案", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{ids}")
+    public AjaxResult remove(@PathVariable Long[] ids)
+    {
+        // 业务校验：防止删除当前生效的方案？可以根据需要添加
+        return toAjax(salaryEmployeeFilesService.deleteSalaryEmployeeFilesByIds(ids));
+    }
+}
+第二部分：前端代码 (Vue.js)
+1. API 调用模块
+
+创建文件：RuoYi-Project/ruoyi-ui/src/api/system/salary/files.js
+
+javascript
+import request from '@/utils/request'
+
+// 查询员工薪酬档案列表
+export function listFiles(query) {
+  return request({
+    url: '/system/files/list',
+    method: 'get',
+    params: query // 注意：GET请求参数使用 params
+  })
+}
+
+// 查询员工薪酬档案详细
+export function getFiles(id) {
+  return request({
+    url: '/system/files/' + id, // 路径拼接变量，确保与后端 @GetMapping("/{id}") 匹配
+    method: 'get'
+  })
+}
+
+// 查询员工当前生效方案
+export function getCurrentPlan(empId) {
+  return request({
+    url: '/system/files/current/' + empId,
+    method: 'get'
+  })
+}
+
+// 查询员工历史方案
+export function getHistoryPlans(empId) {
+  return request({
+    url: '/system/files/history/' + empId,
+    method: 'get'
+  })
+}
+
+// 新增员工薪酬档案
+export function addFiles(data) {
+  return request({
+    url: '/system/files',
+    method: 'post',
+    data: data // POST请求体数据，确保与后端 @RequestBody 匹配
+  })
+}
+
+// 修改员工薪酬档案
+export function updateFiles(data) {
+  return request({
+    url: '/system/files',
+    method: 'put',
+    data: data
+  })
+}
+
+// 删除员工薪酬档案
+export function delFiles(ids) {
+  return request({
+    url: '/system/files/' + ids, // 路径拼接变量，确保与后端 @DeleteMapping("/{ids}") 匹配
+    method: 'delete'
+  })
+}
+
+// 导出员工薪酬档案
+export function exportFiles(query) {
+  return request({
+    url: '/system/files/export',
+    method: 'get',
+    params: query,
+    responseType: 'blob' // 处理文件下载
+  })
+}
+2. Vue 组件与页面
+
+创建文件：RuoYi-Project/ruoyi-ui/src/views/system/files/index.vue
+
+vue
+<template>
+  <div class="app-container">
+    <el-form :model="queryParams" ref="queryForm" :inline="true" v-show="showSearch" label-width="100px">
+      <el-form-item label="员工姓名" prop="empName">
+        <el-input
+          v-model="queryParams.empName"
+          placeholder="请输入员工姓名"
+          clearable
+          size="small"
+          @keyup.enter.native="handleQuery"
+        />
+      </el-form-item>
+      <el-form-item label="部门" prop="deptId">
+        <treeselect
+          v-model="queryParams.deptId"
+          :options="deptOptions"
+          :normalizer="normalizer"
+          placeholder="请选择部门"
+          style="width: 200px;"
+        />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
+        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+      </el-form-item>
+    </el-form>
+
+    <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5">
+        <el-button
+          type="primary"
+          plain
+          icon="el-icon-plus"
+          size="mini"
+          @click="handleAdd"
+          v-hasPermi="['system:files:add']"
+        >新增</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="warning"
+          plain
+          icon="el-icon-download"
+          size="mini"
+          @click="handleExport"
+          v-hasPermi="['system:files:export']"
+        >导出</el-button>
+      </el-col>
+      <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
+    </el-row>
+
+    <el-table v-loading="loading" :data="filesList" @selection-change="handleSelectionChange">
+      <el-table-column type="selection" width="55" align="center" />
+      <el-table-column label="员工姓名" align="center" prop="empName" />
+      <el-table-column label="部门" align="center" prop="deptName" />
+      <el-table-column label="薪酬标准" align="center" prop="standardName" :show-overflow-tooltip="true" />
+      <el-table-column label="生效日期" align="center" prop="effectiveDate" width="120">
+        <template slot-scope="scope">
+          <span>{{ parseTime(scope.row.effectiveDate, '{y}-{m}-{d}') }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="失效日期" align="center" prop="expiryDate" width="120">
+        <template slot-scope="scope">
+          <span>{{ scope.row.expiryDate ? parseTime(scope.row.expiryDate, '{y}-{m}-{d}') : '长期有效' }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="200">
+        <template slot-scope="scope">
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-edit"
+            @click="handleUpdate(scope.row)"
+            v-hasPermi="['system:files:edit']"
+          >修改</el-button>
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-delete"
+            @click="handleDelete(scope.row)"
+            v-hasPermi="['system:files:remove']"
+          >删除</el-button>
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-view"
+            @click="handleViewDetail(scope.row)"
+            v-hasPermi="['system:files:query']"
+          >明细</el-button>
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-tickets"
+            @click="handleViewHistory(scope.row)"
+            v-hasPermi="['system:files:query']"
+          >历史</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <pagination
+      v-show="total>0"
+      :total="total"
+      :page.sync="queryParams.pageNum"
+      :page-size.sync="queryParams.pageSize"
+      @pagination="getList"
+    />
+
+    <!-- 添加或修改员工薪酬档案对话框 -->
+    <el-dialog :title="title" :visible.sync="open" width="1000px" append-to-body :close-on-click-modal="false">
+      <el-form ref="form" :model="form" :rules="rules" label-width="120px">
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="选择员工" prop="empId">
+              <el-button icon="el-icon-user" @click="handleSelectUser">选择员工</el-button>
+              <span v-if="form.empName" style="margin-left: 10px;">已选: {{ form.empName }} ({{ form.deptName }})</span>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="应用薪酬标准" prop="standardId">
+              <el-select v-model="form.standardId" placeholder="请选择标准" clearable @change="handleStandardChange">
+                <el-option
+                  v-for="standard in standardOptions"
+                  :key="standard.standardId"
+                  :label="standard.standardName"
+                  :value="standard.standardId"
+                />
+              </el-select>
+              <el-button style="margin-left: 10px;" size="mini" @click="applyStandard" :disabled="!form.standardId">应用</el-button>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-form-item label="生效日期" prop="effectiveDate">
+          <el-date-picker
+            v-model="form.effectiveDate"
+            type="date"
+            placeholder="选择生效日期"
+            value-format="yyyy-MM-dd"
+            :picker-options="effectiveDatePickerOptions"
+          ></el-date-picker>
+        </el-form-item>
+
+        <!-- 明细项编辑区域 -->
+        <el-divider content-position="center">薪酬明细 (最终金额)</el-divider>
+        <el-table :data="detailList" border>
+          <el-table-column label="项目名称" prop="itemName" width="150" />
+          <el-table-column label="项目编码" prop="itemCode" width="120" />
+          <el-table-column label="金额" prop="itemValue" width="120">
+            <template slot-scope="scope">
+              <el-input-number v-model="scope.row.itemValue" :precision="2" :step="100" :min="0" controls-position="right" size="mini"></el-input-number>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <el-form-item label="备注" prop="remark">
+          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="primary" @click="submitForm">确 定</el-button>
+        <el-button @click="cancel">取 消</el-button>
+      </div>
+    </el-dialog>
+
+    <!-- 查看明细对话框 -->
+    <el-dialog title="薪酬方案明细" :visible.sync="detailOpen" width="700px" append-to-body>
+      <el-table :data="detailViewList" border>
+        <el-table-column property="itemName" label="项目名称" width="150" />
+        <el-table-column property="itemCode" label="项目编码" width="120" />
+        <el-table-column property="itemValue" label="金额" width="120" />
+      </el-table>
+    </el-dialog>
+
+    <!-- 查看历史记录对话框 -->
+    <el-dialog title="历史薪酬方案" :visible.sync="historyOpen" width="900px" append-to-body>
+      <el-table :data="historyList" border>
+        <el-table-column property="effectiveDate" label="生效日期" width="120">
+          <template slot-scope="scope">
+            <span>{{ parseTime(scope.row.effectiveDate, '{y}-{m}-{d}') }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column property="expiryDate" label="失效日期" width="120">
+          <template slot-scope="scope">
+            <span>{{ scope.row.expiryDate ? parseTime(scope.row.expiryDate, '{y}-{m}-{d}') : '长期有效' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column property="standardName" label="薪酬标准" :show-overflow-tooltip="true" />
+        <el-table-column label="操作" width="80">
+          <template slot-scope="scope">
+            <el-button size="mini" type="text" @click="handleViewHistoryDetail(scope.row)">查看</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
+
+    <!-- 用户选择对话框 -->
+    <el-dialog title="选择员工" :visible.sync="userOpen" width="800px" append-to-body>
+      <select-user @ok="handleUserSelectOk" @cancel="userOpen = false"></select-user>
+    </el-dialog>
+  </div>
+</template>
+
+<script>
+import { listFiles, getFiles, delFiles, addFiles, updateFiles, exportFiles, getCurrentPlan, getHistoryPlans } from "@/api/system/salary/files";
+import { listStandard } from "@/api/system/salary/standard";
+import SelectUser from "@/components/SelectUser"; // 假设若依有用户选择组件
+
+export default {
+  name: "SalaryEmployeeFiles",
+  components: { SelectUser },
+  data() {
+    return {
+      // 遮罩层
+      loading: true,
+      // 选中数组
+      ids: [],
+      // 显示搜索条件
+      showSearch: true,
+      // 总条数
+      total: 0,
+      // 员工薪酬档案表格数据
+      filesList: [],
+      // 弹出层标题
+      title: "",
+      // 是否显示弹出层
+      open: false,
+      // 是否显示明细弹出层
+      detailOpen: false,
+      // 是否显示历史记录弹出层
+      historyOpen: false,
+      // 是否显示用户选择弹出层
+      userOpen: false,
+      // 查询参数
+      queryParams: {
+        pageNum: 1,
+        pageSize: 10,
+        empName: undefined,
+        deptId: undefined,
+      },
+      // 表单参数
+      form: {
+        id: undefined,
+        empId: undefined,
+        empName: undefined,
+        deptId: undefined,
+        deptName: undefined,
+        standardId: undefined,
+        standardName: undefined,
+        effectiveDate: undefined,
+        expiryDate: undefined,
+        status: "1",
+        remark: undefined,
+        detailList: []
+      },
+      // 表单校验
+      rules: {
+        empId: [
+          { required: true, message: "请选择员工", trigger: "change" }
+        ],
+        effectiveDate: [
+          { required: true, message: "请选择生效日期", trigger: "change" }
+        ]
+      },
+      // 部门选项
+      deptOptions: [],
+      // 薪酬标准选项
+      standardOptions: [],
+      // 明细列表
+      detailList: [],
+      // 查看明细列表
+      detailViewList: [],
+      // 历史记录列表
+      historyList: [],
+      // 生效日期选择器选项（限制不能选择今天之前的日期）
+      effectiveDatePickerOptions: {
+        disabledDate(time) {
+          return time.getTime() < Date.now() - 8.64e7; // 禁用今天之前的日期
+        }
+      }
+    };
+  },
+  created() {
+    this.getList();
+    this.getDeptTree();
+    this.getStandardList();
+  },
+  methods: {
+    /** 查询员工薪酬档案列表 */
+    getList() {
+      this.loading = true;
+      listFiles(this.queryParams).then(response => {
+        this.filesList = response.rows;
+        this.total = response.total;
+        this.loading = false;
+      }).catch(error => {
+        console.error("获取列表失败:", error);
+        this.loading = false;
+      });
+    },
+    // 取消按钮
+    cancel() {
+      this.open = false;
+      this.reset();
+    },
+    // 表单重置
+    reset() {
+      this.form = {
+        id: undefined,
+        empId: undefined,
+        empName: undefined,
+        deptId: undefined,
+        deptName: undefined,
+        standardId: undefined,
+        standardName: undefined,
+        effectiveDate: undefined,
+        expiryDate: undefined,
+        status: "1",
+        remark: undefined,
+        detailList: []
+      };
+      this.detailList = [];
+      this.resetForm("form");
+    },
+    /** 搜索按钮操作 */
+    handleQuery() {
+      this.queryParams.pageNum = 1;
+      this.getList();
+    },
+    /** 重置按钮操作 */
+    resetQuery() {
+      this.resetForm("queryForm");
+      this.handleQuery();
+    },
+    // 多选框选中数据
+    handleSelectionChange(selection) {
+      this.ids = selection.map(item => item.id);
+      this.single = selection.length != 1;
+      this.multiple = !selection.length;
+    },
+    /** 新增按钮操作 */
+    handleAdd() {
+      this.reset();
+      this.open = true;
+      this.title = "添加员工薪酬方案";
+    },
+    /** 修改按钮操作 */
+    handleUpdate(row) {
+      this.reset();
+      const id = row.id;
+      getFiles(id).then(response => {
+        this.form = response.data;
+        this.detailList = response.data.detailList || [];
+        this.open = true;
+        this.title = "修改员工薪酬方案";
+      }).catch(error => {
+        this.$modal.msgError("获取详情失败: " + (error.msg || '未知错误'));
+      });
+    },
+    /** 查看明细按钮操作 */
+    handleViewDetail(row) {
+      const id = row.id;
+      getFiles(id).then(response => {
+        this.detailViewList = response.data.detailList || [];
+        this.detailOpen = true;
+      });
+    },
+    /** 查看历史按钮操作 */
+    handleViewHistory(row) {
+      getHistoryPlans(row.empId).then(response => {
+        this.historyList = response.data;
+        this.historyOpen = true;
+      });
+    },
+    /** 查看历史方案明细 */
+    handleViewHistoryDetail(row) {
+      getFiles(row.id).then(response => {
+        this.detailViewList = response.data.detailList || [];
+        this.detailOpen = true;
+        this.historyOpen = false; // 关闭历史对话框
+      });
+    },
+    /** 提交按钮 */
+    submitForm() {
+      this.$refs["form"].validate(valid => {
+        if (valid) {
+          this.form.detailList = this.detailList;
+          if (this.form.id != null) {
+            updateFiles(this.form).then(response => {
+              this.$modal.msgSuccess("修改成功");
+              this.open = false;
+              this.getList();
+            }).catch(error => {
+              this.$modal.msgError("修改失败: " + (error.msg || '未知错误'));
+            });
+          } else {
+            addFiles(this.form).then(response => {
+              this.$modal.msgSuccess("新增成功");
+              this.open = false;
+              this.getList();
+            }).catch(error => {
+              this.$modal.msgError("新增失败: " + (error.msg || '未知错误'));
+            });
+          }
+        }
+      });
+    },
+    /** 删除按钮操作 */
+    handleDelete(row) {
+      const ids = row.id || this.ids;
+      this.$modal.confirm('是否确认删除员工薪酬档案编号为"' + ids + '"的数据项？').then(function() {
+        return delFiles(ids);
+      }).then(() => {
+        this.getList();
+        this.$modal.msgSuccess("删除成功");
+      }).catch(error => {
+        this.$modal.msgError("删除失败: " + (error.msg || '未知错误'));
+      });
+    },
+    /** 导出按钮操作 */
+    handleExport() {
+      const queryParams = this.queryParams;
+      this.$modal.confirm('是否确认导出所有员工薪酬档案数据项？').then(() => {
+        return exportFiles(queryParams);
+      }).then(response => {
+        this.download(response, "员工薪酬档案数据");
+      }).catch(error => {
+        this.$modal.msgError("导出失败: " + (error.msg || '未知错误'));
+      });
+    },
+    /** 获取部门树结构 */
+    getDeptTree() {
+      // 使用若依的全局方法获取部门树
+      this.deptOptions = this.$store.state.user.deptOptions || [];
+    },
+    /** 部门树正常化 */
+    normalizer(node) {
+      return {
+        id: node.deptId,
+        label: node.deptName,
+        children: node.children
+      };
+    },
+    /** 获取薪酬标准列表 */
+    getStandardList() {
+      listStandard({ status: '0' }).then(response => { // 只查询生效中的标准
+        this.standardOptions = response.rows;
+      });
+    },
+    /** 选择员工按钮操作 */
+    handleSelectUser() {
+      this.userOpen = true;
+    },
+    /** 用户选择确认 */
+    handleUserSelectOk(selectedUser) {
+      if (selectedUser && selectedUser.length > 0) {
+        const user = selectedUser[0];
+        this.form.empId = user.userId;
+        this.form.empName = user.userName;
+        this.form.deptId = user.deptId;
+        this.form.deptName = user.dept?.deptName;
+      }
+      this.userOpen = false;
+    },
+    /** 薪酬标准选择变化 */
+    handleStandardChange(standardId) {
+      const standard = this.standardOptions.find(item => item.standardId === standardId);
+      if (standard) {
+        this.form.standardName = standard.standardName;
+      } else {
+        this.form.standardName = undefined;
+      }
+    },
+    /** 应用薪酬标准 */
+    applyStandard() {
+      if (!this.form.standardId) {
+        this.$modal.msgWarning("请先选择一个薪酬标准");
+        return;
+      }
+      // 调用API获取标准详情，填充明细
+      // 这里需要标准模块有一个根据ID查询详情的接口 /system/standard/{id}
+      this.$modal.msgSuccess("模拟应用标准成功。实际需调用API获取标准明细并填充到detailList");
+      // getStandard(this.form.standardId).then(response => {
+      //   this.detailList = response.data.detailList.map(item => ({ ...item })); // 深拷贝
+      // });
+    }
+  }
+};
+</script>
+第三部分：系统集成配置 (SQL & 菜单)
+1. 菜单SQL (在若依管理后台执行)
+
+sql
+-- 子菜单（员工薪酬档案）
+INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+VALUES ('员工薪酬档案', 120, 3, 'files', 'system/files/index', 1, 0, 'C', '0', '0', 'system:files:list', 'user', 'admin', sysdate(), '', NULL, '');
+
+-- 获取上面插入的子菜单ID
+SELECT @childId := LAST_INSERT_ID();
+
+-- 按钮权限
+INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+VALUES
+('员工薪酬档案查询', @childId, 1, '#', '', 1, 0, 'F', '0', '0', 'system:files:query', '#', 'admin', sysdate(), '', NULL, ''),
+('员工薪酬档案新增', @childId, 2, '#', '', 1, 0, 'F', '0', '0', 'system:files:add', '#', 'admin', sysdate(), '', NULL, ''),
+('员工薪酬档案修改', @childId, 3, '#', '', 1, 0, 'F', '0', '0', 'system:files:edit', '#', 'admin', sysdate(), '', NULL, ''),
+('员工薪酬档案删除', @childId, 4, '#', '', 1, 0, 'F', '0', '0', 'system:files:remove', '#', 'admin', sysdate(), '', NULL, ''),
+('员工薪酬档案导出', @childId, 5, '#', '', 1, 0, 'F', '0', '0', 'system:files:export', '#', 'admin', sysdate(), '', NULL, '');
+2. 创建数据库表SQL
+
+sql
+-- 主表
+CREATE TABLE `salary__employee_files` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `emp_id` bigint(20) NOT NULL COMMENT '员工ID',
+  `emp_name` varchar(50) NOT NULL COMMENT '员工姓名',
+  `dept_id` bigint(20) DEFAULT NULL COMMENT '部门ID',
+  `dept_name` varchar(50) DEFAULT NULL COMMENT '部门名称',
+  `standard_id` bigint(20) DEFAULT NULL COMMENT '采用的薪酬标准ID',
+  `standard_name` varchar(100) DEFAULT NULL COMMENT '薪酬标准名称',
+  `effective_date` date NOT NULL COMMENT '方案生效日期',
+  `expiry_date` date DEFAULT NULL COMMENT '方案失效日期',
+  `status` char(1) NOT NULL DEFAULT '1' COMMENT '状态（0:历史方案, 1:当前生效方案）',
+  `remark` varchar(500) DEFAULT NULL COMMENT '备注',
+  `create_by` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_emp_id` (`emp_id`),
+  KEY `idx_status` (`status`)
+) ENGINE=InnoDB AUTO_INCREMENT=100 DEFAULT CHARSET=utf8mb4 COMMENT='员工薪酬档案主表';
+
+-- 明细表
+CREATE TABLE `salary__employee_detail` (
+  `detail_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '明细ID',
+  `emp_files_id` bigint(20) NOT NULL COMMENT '档案主表ID',
+  `item_id` bigint(20) NOT NULL COMMENT '项目ID',
+  `item_name` varchar(50) DEFAULT '' COMMENT '项目名称',
+  `item_code` varchar(30) DEFAULT '' COMMENT '项目编码',
+  `item_value` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '项目值 (最终生效的金额)',
+  PRIMARY KEY (`detail_id`),
+  KEY `idx_emp_files_id` (`emp_files_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COMMENT='员工薪酬明细表';
+给 trae cn 的集成指南与错误规避说明
+路径与权限：
+
+后端Controller路径： @RequestMapping("/system/files")。确保前端API请求的URL (/system/files/**) 与此一致，避免 404。
+
+前端组件路径： src/views/system/files/index.vue。确保路由配置正确。
+
+菜单与权限：执行提供的SQL菜单脚本，确保用户拥有 system:files:list 等权限，否则会报 403。
+
+依赖接口：
+
+本模块依赖 薪酬标准管理 模块的 listStandard 和 getStandard (详情) 接口。确保这些接口已实现且可访问，否则“应用标准”功能会报 404/500。
+
+依赖若依的 用户选择组件 (SelectUser) 和 部门树。确保这些基础组件存在。
+
+数据一致性：
+
+SalaryEmployeeFiles 中的 emp_id, dept_id, standard_id, item_id 都是外键。确保操作真实存在的关联ID，否则可能因数据库外键约束或查询空值导致 500。
+
+事务与异常处理：
+
+核心方法 insertSalaryEmployeeFiles 添加了 @Transactional 注解，确保“作废旧方案”和“新增新方案”在一个事务内，避免数据不一致。
+
+Controller 中进行了基本的业务校验（如日期、员工非空），并在前端进行了捕获和友好提示，避免因无效数据导致后端 500。
+
+前端注意事项：
+
+API 模块 (files.js) 中，注意 GET 请求用 params，POST/PUT 请求用 data，与后端 @RequestBody 匹配，避免 400。
+
+组件的 applyStandard 方法中，注释掉了真实的API调用。集成时需要实现 getStandard 接口并取消注释。
+
+请将这份代码和说明交给 trae cn。如果集成中遇到问题，请他首先检查：
+
+浏览器开发者工具 (F12) -> Network：查看失败请求的 HTTP状态码 和 响应内容。
+
+后端控制台日志：查看是否有 异常堆栈信息。
+
+核对请求URL和参数：是否与代码中的定义一致。
+
+这样应该能有效解决大部分404/500问题。

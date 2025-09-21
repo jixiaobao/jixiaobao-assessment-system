@@ -1,0 +1,412 @@
+这是一份专门为开发团队（或Trae CN AI工具）准备的、基于若依（RuoYi-Vue）框架开发360度绩效考评系统的详细开发顺序与实施计划。
+
+本文档逻辑环环相扣，每一步都是下一步的基础，旨在确保开发过程清晰、高效，避免返工。
+
+360度绩效考评系统 — 详细开发实施路线图
+第一阶段：基础环境与框架准备 (预计工期: 2-3人日)
+目标：搭建标准的若依前后端分离开发环境，并完成基础配置。
+
+环境初始化
+
+任务1.1: 在开发服务器/本地安装JDK 1.8+、Maven 3.6+、Node.js 14+、MySQL 5.7+、Redis 5+。
+
+任务1.2: 从Gitee克隆最新稳定版的RuoYi-Vue项目。
+
+任务1.3: 根据RuoYi官方文档，初始化数据库（执行初始SQL脚本），配置后端application-druid.yml中的数据库连接信息，配置前端vue.config.js中的代理地址。
+
+任务1.4: 分别启动后端(RuoYiApplication)和前端(npm run dev)，确保基础系统可正常访问登录。
+
+项目结构调整与理解
+
+任务1.5: 熟悉若依项目结构，特别是ruoyi-admin（核心后台）、ruoyi-framework（框架核心）、ruoyi-system（系统模块）等模块。
+
+任务1.6: 在ruoyi-admin模块的src/main/resources下，根据不同环境复制并配置application-dev.yml, application-prod.yml。
+
+产出物：可正常运行的基础若依系统。
+
+第二阶段：SaaS多租户底层改造 (预计工期: 4-5人日)
+目标：实现数据层面的多租户隔离，这是所有业务功能的基础。
+
+数据库设计改造
+
+任务2.1: 创建租户表(sys_tenant)。执行第一阶段文档中提供的SQL。
+
+任务2.2: 改造用户表(sys_user)。执行 ALTER TABLE 语句添加 tenant_id 字段。
+
+任务2.3: 设计并创建核心业务表。创建 perf_campaign（考评方案表）、perf_rater_relation（评价关系表）等，每张表必须包含 tenant_id 字段。执行提供的SQL。
+
+集成 MyBatis-Plus 实现多租户
+
+任务2.4: 在ruoyi-admin模块的pom.xml中引入MyBatis-Plus依赖（注意版本兼容性）。
+
+任务2.5: 创建多租户配置类。在ruoyi-framework模块中创建MybatisPlusConfig，核心是配置TenantLineInnerInterceptor。
+
+java
+@Configuration
+public class MybatisPlusConfig {
+    @Bean
+    public MybatisPlusInterceptor mybatisPlusInterceptor() {
+        MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
+        interceptor.addInnerInterceptor(new TenantLineInnerInterceptor(new TenantLineHandler() {
+            @Override
+            public Expression getTenantId() {
+                // 从当前用户会话中获取租户ID
+                Long tenantId = UserContext.getCurrentTenantId();
+                return new LongValue(tenantId != null ? tenantId : 1); // 默认租户
+            }
+            @Override
+            public String getTenantIdColumn() {
+                return "tenant_id"; // 数据库字段名
+            }
+            @Override
+            public boolean ignoreTable(String tableName) {
+                // 指定忽略多租户过滤的表，如 sys_tenant 本身
+                return "sys_tenant".equalsIgnoreCase(tableName);
+            }
+        }));
+        return interceptor;
+    }
+}
+任务2.6: 实现租户上下文(TenantContext)工具类。基于ThreadLocal存储和获取当前租户ID。
+
+任务2.7: 创建登录拦截器。拦截所有请求，从当前登录用户的SysUser对象中获取其所属tenant_id，并存入TenantContext中。确保MybatisPlusConfig中的getTenantId()方法能正确取到值。
+
+租户管理功能
+
+任务2.8: 使用若依的代码生成器，以sys_tenant表为基础，生成租户的增删改查模块。此模块仅超级管理员可见。
+
+产出物：完成底层数据隔离改造，具备基础的租户管理功能，后续所有DAO操作都会自动带上tenant_id条件。
+
+第三阶段：核心业务模块开发 (预计工期: 15-20人日)
+目标：按依赖关系，依次开发考评系统的核心功能模块。必须按顺序进行。
+
+问卷引擎模块 (perf_questionnaire)
+
+任务3.1: 使用代码生成器，根据perf_questionnaire表生成基础CRUD代码。
+
+任务3.2: 前端开发：设计复杂的问卷设计器界面（Vue组件），支持拖拽维度、设置权重、添加题目（评分、单选、文本等）。
+
+任务3.3: 后端开发：实现问卷的保存接口，接收前端传来的JSON格式的维度及题目数据，存入数据库。
+
+考评方案模块 (perf_campaign)
+
+任务3.4: 使用代码生成器，根据perf_campaign表生成基础CRUD代码。
+
+任务3.5: 前端开发：创建方案表单，包含基础信息、时间设置、关联问卷（下拉框选择任务3.1创建的问卷）、参与范围（部门树选择）等。
+
+任务3.6: 后端开发：实现方案的创建、发布接口。发布时，需要初始化状态和计时任务。
+
+评价关系模块 (perf_rater_relation)
+
+任务3.7: 此模块强烈依赖方案模块(perf_campaign)。在方案创建后，才能管理其评价关系。
+
+任务3.8: 前端开发：提供Excel模板下载、上传功能。提供智能推荐按钮和结果展示界面。
+
+任务3.9: 后端开发：
+
+实现FileController，处理Excel文件上传，解析数据，批量插入perf_rater_relation表。
+
+实现IntelligentRaterService，编写简单的推荐算法（如根据组织架构推荐上级）。
+
+任务3.10: 开发关系检查接口，检测循环依赖等逻辑错误。
+
+任务发放与进度监控
+
+任务3.11: 依赖关系模块。在评价关系生成后，才能发放任务。
+
+任务3.12: 后端开发：编写TaskSchedulerService，当方案到开始时间时，自动为每个评价人生成一个任务（可存为一张任务表，或直接更新perf_rater_relation表的状态）。
+
+任务3.13: 集成通知功能：调用若依的短信/邮件工具，或编写钉钉webhook推送逻辑，在任务生成或催办时发送消息。
+
+移动端适配 (Uni-App项目)
+
+任务3.14: 与后端并行：在HBuilder中创建Uni-App项目。
+
+任务3.15: 开发登录页、任务列表页、问卷填写页。
+
+任务3.16: 使用uni.request调用后端API（需配置跨域）获取待办任务和问卷数据，提交评分结果。
+
+产出物：一个可用的、包含核心流程的360考评系统。
+
+第四阶段：AI集成与高级报告开发 (预计工期: 10-15人日)
+目标：集成AI服务，实现智能报告和数据分析。
+
+AI服务搭建
+
+任务4.1: 搭建Python环境，使用FastAPI编写两个核心接口：
+
+POST /ai/generate-suggestion: 接收分数数据，调用OpenAI/文心一言API，返回发展建议文本。
+
+POST /ai/analyze-feedback: 接收文本列表，使用NLP库（如TextBlob、SnowNLP）进行情感分析和关键词提取。
+
+任务4.2: 将AI服务部署，并对外提供API端点（如http://ai-service:8000）。
+
+报告模块开发
+
+任务4.3: 后端开发：创建ReportService，编写复杂SQL或使用ORM查询，统计个人、团队的分数（平均分、最高分、最低分）。
+
+任务4.4: 后端开发：在ReportController中调用任务4.1创建的AI服务接口，获取智能解读和文本分析结果，并缓存。
+
+任务4.5: 前端开发：使用ECharts等库，绘制雷达图、柱状图、折线图、人才九宫格等，可视化展示报告数据。
+
+产出物：具备智能化报告和分析能力的完整系统。
+
+第五阶段：测试、部署与上线 (预计工期: 5-7人日)
+目标：保证系统稳定，并交付使用。
+
+系统测试
+
+任务5.1: 多租户测试：创建两个租户，确保数据完全隔离。
+
+任务5.2: 全流程测试：从一个方案的创建到生成报告，进行完整测试。
+
+任务5.3: 压力测试：模拟大量用户同时提交问卷，检查系统性能。
+
+生产环境部署
+
+任务5.4: 编写Dockerfile和docker-compose.yml文件，容器化后端、前端、AI服务、Nginx、MySQL、Redis。
+
+任务5.5: 在生产服务器上使用docker-compose up -d启动所有服务。
+
+任务5.6: 配置Nginx反向代理和SSL证书。
+
+开发顺序依赖关系图
+好的，完全理解。这是一份专门为开发团队（或Trae CN AI工具）准备的、基于若依（RuoYi-Vue）框架开发360度绩效考评系统的详细开发顺序与实施计划。
+
+本文档逻辑环环相扣，每一步都是下一步的基础，旨在确保开发过程清晰、高效，避免返工。
+
+360度绩效考评系统 — 详细开发实施路线图
+第一阶段：基础环境与框架准备 (预计工期: 2-3人日)
+目标：搭建标准的若依前后端分离开发环境，并完成基础配置。
+
+环境初始化
+
+任务1.1: 在开发服务器/本地安装JDK 1.8+、Maven 3.6+、Node.js 14+、MySQL 5.7+、Redis 5+。
+
+任务1.2: 从Gitee克隆最新稳定版的RuoYi-Vue项目。
+
+任务1.3: 根据RuoYi官方文档，初始化数据库（执行初始SQL脚本），配置后端application-druid.yml中的数据库连接信息，配置前端vue.config.js中的代理地址。
+
+任务1.4: 分别启动后端(RuoYiApplication)和前端(npm run dev)，确保基础系统可正常访问登录。
+
+项目结构调整与理解
+
+任务1.5: 熟悉若依项目结构，特别是ruoyi-admin（核心后台）、ruoyi-framework（框架核心）、ruoyi-system（系统模块）等模块。
+
+任务1.6: 在ruoyi-admin模块的src/main/resources下，根据不同环境复制并配置application-dev.yml, application-prod.yml。
+
+产出物：可正常运行的基础若依系统。
+
+第二阶段：SaaS多租户底层改造 (预计工期: 4-5人日)
+目标：实现数据层面的多租户隔离，这是所有业务功能的基础。
+
+数据库设计改造
+
+任务2.1: 创建租户表(sys_tenant)。执行第一阶段文档中提供的SQL。
+
+任务2.2: 改造用户表(sys_user)。执行 ALTER TABLE 语句添加 tenant_id 字段。
+
+任务2.3: 设计并创建核心业务表。创建 perf_campaign（考评方案表）、perf_rater_relation（评价关系表）等，每张表必须包含 tenant_id 字段。执行提供的SQL。
+
+集成 MyBatis-Plus 实现多租户
+
+任务2.4: 在ruoyi-admin模块的pom.xml中引入MyBatis-Plus依赖（注意版本兼容性）。
+
+任务2.5: 创建多租户配置类。在ruoyi-framework模块中创建MybatisPlusConfig，核心是配置TenantLineInnerInterceptor。
+
+java
+@Configuration
+public class MybatisPlusConfig {
+    @Bean
+    public MybatisPlusInterceptor mybatisPlusInterceptor() {
+        MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
+        interceptor.addInnerInterceptor(new TenantLineInnerInterceptor(new TenantLineHandler() {
+            @Override
+            public Expression getTenantId() {
+                // 从当前用户会话中获取租户ID
+                Long tenantId = UserContext.getCurrentTenantId();
+                return new LongValue(tenantId != null ? tenantId : 1); // 默认租户
+            }
+            @Override
+            public String getTenantIdColumn() {
+                return "tenant_id"; // 数据库字段名
+            }
+            @Override
+            public boolean ignoreTable(String tableName) {
+                // 指定忽略多租户过滤的表，如 sys_tenant 本身
+                return "sys_tenant".equalsIgnoreCase(tableName);
+            }
+        }));
+        return interceptor;
+    }
+}
+任务2.6: 实现租户上下文(TenantContext)工具类。基于ThreadLocal存储和获取当前租户ID。
+
+任务2.7: 创建登录拦截器。拦截所有请求，从当前登录用户的SysUser对象中获取其所属tenant_id，并存入TenantContext中。确保MybatisPlusConfig中的getTenantId()方法能正确取到值。
+
+租户管理功能
+
+任务2.8: 使用若依的代码生成器，以sys_tenant表为基础，生成租户的增删改查模块。此模块仅超级管理员可见。
+
+产出物：完成底层数据隔离改造，具备基础的租户管理功能，后续所有DAO操作都会自动带上tenant_id条件。
+
+第三阶段：核心业务模块开发 (预计工期: 15-20人日)
+目标：按依赖关系，依次开发考评系统的核心功能模块。必须按顺序进行。
+
+问卷引擎模块 (perf_questionnaire)
+
+任务3.1: 使用代码生成器，根据perf_questionnaire表生成基础CRUD代码。
+
+任务3.2: 前端开发：设计复杂的问卷设计器界面（Vue组件），支持拖拽维度、设置权重、添加题目（评分、单选、文本等）。
+
+任务3.3: 后端开发：实现问卷的保存接口，接收前端传来的JSON格式的维度及题目数据，存入数据库。
+
+考评方案模块 (perf_campaign)
+
+任务3.4: 使用代码生成器，根据perf_campaign表生成基础CRUD代码。
+
+任务3.5: 前端开发：创建方案表单，包含基础信息、时间设置、关联问卷（下拉框选择任务3.1创建的问卷）、参与范围（部门树选择）等。
+
+任务3.6: 后端开发：实现方案的创建、发布接口。发布时，需要初始化状态和计时任务。
+
+评价关系模块 (perf_rater_relation)
+
+任务3.7: 此模块强烈依赖方案模块(perf_campaign)。在方案创建后，才能管理其评价关系。
+
+任务3.8: 前端开发：提供Excel模板下载、上传功能。提供智能推荐按钮和结果展示界面。
+
+任务3.9: 后端开发：
+
+实现FileController，处理Excel文件上传，解析数据，批量插入perf_rater_relation表。
+
+实现IntelligentRaterService，编写简单的推荐算法（如根据组织架构推荐上级）。
+
+任务3.10: 开发关系检查接口，检测循环依赖等逻辑错误。
+
+任务发放与进度监控
+
+任务3.11: 依赖关系模块。在评价关系生成后，才能发放任务。
+
+任务3.12: 后端开发：编写TaskSchedulerService，当方案到开始时间时，自动为每个评价人生成一个任务（可存为一张任务表，或直接更新perf_rater_relation表的状态）。
+
+任务3.13: 集成通知功能：调用若依的短信/邮件工具，或编写钉钉webhook推送逻辑，在任务生成或催办时发送消息。
+
+移动端适配 (Uni-App项目)
+
+任务3.14: 与后端并行：在HBuilder中创建Uni-App项目。
+
+任务3.15: 开发登录页、任务列表页、问卷填写页。
+
+任务3.16: 使用uni.request调用后端API（需配置跨域）获取待办任务和问卷数据，提交评分结果。
+
+产出物：一个可用的、包含核心流程的360考评系统。
+
+第四阶段：AI集成与高级报告开发 (预计工期: 10-15人日)
+目标：集成AI服务，实现智能报告和数据分析。
+
+AI服务搭建
+
+任务4.1: 搭建Python环境，使用FastAPI编写两个核心接口：
+
+POST /ai/generate-suggestion: 接收分数数据，调用OpenAI/文心一言API，返回发展建议文本。
+
+POST /ai/analyze-feedback: 接收文本列表，使用NLP库（如TextBlob、SnowNLP）进行情感分析和关键词提取。
+
+任务4.2: 将AI服务部署，并对外提供API端点（如http://ai-service:8000）。
+
+报告模块开发
+
+任务4.3: 后端开发：创建ReportService，编写复杂SQL或使用ORM查询，统计个人、团队的分数（平均分、最高分、最低分）。
+
+任务4.4: 后端开发：在ReportController中调用任务4.1创建的AI服务接口，获取智能解读和文本分析结果，并缓存。
+
+任务4.5: 前端开发：使用ECharts等库，绘制雷达图、柱状图、折线图、人才九宫格等，可视化展示报告数据。
+
+产出物：具备智能化报告和分析能力的完整系统。
+
+第五阶段：测试、部署与上线 (预计工期: 5-7人日)
+目标：保证系统稳定，并交付使用。
+
+系统测试
+
+任务5.1: 多租户测试：创建两个租户，确保数据完全隔离。
+
+任务5.2: 全流程测试：从一个方案的创建到生成报告，进行完整测试。
+
+任务5.3: 压力测试：模拟大量用户同时提交问卷，检查系统性能。
+
+生产环境部署
+
+任务5.4: 编写Dockerfile和docker-compose.yml文件，容器化后端、前端、AI服务、Nginx、MySQL、Redis。
+
+任务5.5: 在生产服务器上使用docker-compose up -d启动所有服务。
+
+任务5.6: 配置Nginx反向代理和SSL证书。
+
+开发顺序依赖关系图
+flowchart TD
+A["第一阶段<br>环境与框架准备"]
+B["第二阶段<br>SaaS多租户改造"]
+C["第三阶段: 核心业务开发"]
+C1[问卷引擎模块]
+C2[考评方案模块]
+C3[评价关系模块]
+C4[任务发放模块]
+C5[移动端开发]
+
+D["第四阶段<br>AI与报告开发"]
+D1[AI服务搭建]
+D2[报告模块开发]
+
+E["第五阶段<br>测试与部署"]
+
+A --> B
+B --> C1
+B --> C2
+
+C1 --> C2
+C2 --> C3
+C3 --> C4
+C2 --> C5
+
+C1 --> D2
+C4 --> D2
+C3 --> D2
+
+D1 --> D2
+
+C --> E
+D --> E
+给Trae CN的开发建议：
+
+采用敏捷开发模式，每2周为一个冲刺（Sprint），每个阶段的任务可以拆分成更小的用户故事（User Story）。
+
+优先完成第二、三阶段，打造一个可用的核心流程MVP（最小可行产品），然后再进行第四阶段的AI功能增强。
+
+数据库表结构一旦确定，不要轻易修改，否则会导致大量返工。
+
+前后端可并行开发，使用Swagger定义和调试API接口。
+
+请依据此路线图制定详细的工作排期和任务分配。
+
+
+
+
+
+
+
+
+
+
+
+给Trae CN的开发建议：
+
+采用敏捷开发模式，每2周为一个冲刺（Sprint），每个阶段的任务可以拆分成更小的用户故事（User Story）。
+
+优先完成第二、三阶段，打造一个可用的核心流程MVP（最小可行产品），然后再进行第四阶段的AI功能增强。
+
+数据库表结构一旦确定，不要轻易修改，否则会导致大量返工。
+
+前后端可并行开发，使用Swagger定义和调试API接口。
+
+请依据此路线图制定详细的工作排期和任务分配。

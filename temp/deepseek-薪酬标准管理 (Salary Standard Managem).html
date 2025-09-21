@@ -1,0 +1,1405 @@
+模块二：薪酬标准管理 (Salary Standard Management) 代码实现
+第一部分：后端代码 (Spring Boot)
+1. 实体类 (Entity)
+
+主表实体：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/domain/SalaryStandard.java
+
+java
+package com.ruoyi.system.domain;
+
+import java.util.Date;
+import java.util.List;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.ruoyi.common.annotation.Excel;
+import com.ruoyi.common.core.domain.BaseEntity;
+import javax.validation.constraints.*;
+
+/**
+ * 薪酬标准对象 salary__standard
+ */
+public class SalaryStandard extends BaseEntity
+{
+    private static final long serialVersionUID = 1L;
+
+    /** 标准ID */
+    private Long standardId;
+
+    /** 标准名称 */
+    @Excel(name = "标准名称")
+    @NotBlank(message = "标准名称不能为空")
+    @Size(min = 1, max = 100, message = "标准名称长度不能超过100个字符")
+    private String standardName;
+
+    /** 关联岗位ID */
+    private Long postId;
+
+    /** 岗位名称 */
+    @Excel(name = "岗位名称")
+    @NotBlank(message = "岗位不能为空")
+    private String postName;
+
+    /** 生效日期 */
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    @Excel(name = "生效日期", width = 30, dateFormat = "yyyy-MM-dd")
+    @NotNull(message = "生效日期不能为空")
+    private Date effectiveDate;
+
+    /** 失效日期 */
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    @Excel(name = "失效日期", width = 30, dateFormat = "yyyy-MM-dd")
+    private Date expiryDate;
+
+    /** 状态（0生效中 1已失效 2草稿） */
+    @Excel(name = "状态", readConverterExp = "0=生效中,1=已失效,2=草稿")
+    @NotBlank(message = "状态不能为空")
+    private String status;
+
+    /** 薪酬标准明细信息 */
+    private List<SalaryStandardDetail> detailList;
+
+    public Long getStandardId() {
+        return standardId;
+    }
+
+    public void setStandardId(Long standardId) {
+        this.standardId = standardId;
+    }
+
+    public String getStandardName() {
+        return standardName;
+    }
+
+    public void setStandardName(String standardName) {
+        this.standardName = standardName;
+    }
+
+    public Long getPostId() {
+        return postId;
+    }
+
+    public void setPostId(Long postId) {
+        this.postId = postId;
+    }
+
+    public String getPostName() {
+        return postName;
+    }
+
+    public void setPostName(String postName) {
+        this.postName = postName;
+    }
+
+    public Date getEffectiveDate() {
+        return effectiveDate;
+    }
+
+    public void setEffectiveDate(Date effectiveDate) {
+        this.effectiveDate = effectiveDate;
+    }
+
+    public Date getExpiryDate() {
+        return expiryDate;
+    }
+
+    public void setExpiryDate(Date expiryDate) {
+        this.expiryDate = expiryDate;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public List<SalaryStandardDetail> getDetailList() {
+        return detailList;
+    }
+
+    public void setDetailList(List<SalaryStandardDetail> detailList) {
+        this.detailList = detailList;
+    }
+
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
+            .append("standardId", getStandardId())
+            .append("standardName", getStandardName())
+            .append("postId", getPostId())
+            .append("postName", getPostName())
+            .append("effectiveDate", getEffectiveDate())
+            .append("expiryDate", getExpiryDate())
+            .append("status", getStatus())
+            .append("remark", getRemark())
+            .append("createBy", getCreateBy())
+            .append("createTime", getCreateTime())
+            .append("updateBy", getUpdateBy())
+            .append("updateTime", getUpdateTime())
+            .append("detailList", getDetailList())
+            .toString();
+    }
+}
+明细表实体：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/domain/SalaryStandardDetail.java
+
+java
+package com.ruoyi.system.domain;
+
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
+import com.ruoyi.common.core.domain.BaseEntity;
+import java.math.BigDecimal;
+
+/**
+ * 薪酬标准明细对象 salary__standard_detail
+ */
+public class SalaryStandardDetail extends BaseEntity
+{
+    private static final long serialVersionUID = 1L;
+
+    /** 明细ID */
+    private Long detailId;
+
+    /** 标准ID */
+    private Long standardId;
+
+    /** 项目ID */
+    private Long itemId;
+
+    /** 项目名称 */
+    private String itemName;
+
+    /** 项目编码 */
+    private String itemCode;
+
+    /** 项目值 */
+    private BigDecimal itemValue;
+
+    public Long getDetailId() {
+        return detailId;
+    }
+
+    public void setDetailId(Long detailId) {
+        this.detailId = detailId;
+    }
+
+    public Long getStandardId() {
+        return standardId;
+    }
+
+    public void setStandardId(Long standardId) {
+        this.standardId = standardId;
+    }
+
+    public Long getItemId() {
+        return itemId;
+    }
+
+    public void setItemId(Long itemId) {
+        this.itemId = itemId;
+    }
+
+    public String getItemName() {
+        return itemName;
+    }
+
+    public void setItemName(String itemName) {
+        this.itemName = itemName;
+    }
+
+    public String getItemCode() {
+        return itemCode;
+    }
+
+    public void setItemCode(String itemCode) {
+        this.itemCode = itemCode;
+    }
+
+    public BigDecimal getItemValue() {
+        return itemValue;
+    }
+
+    public void setItemValue(BigDecimal itemValue) {
+        this.itemValue = itemValue;
+    }
+
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
+            .append("detailId", getDetailId())
+            .append("standardId", getStandardId())
+            .append("itemId", getItemId())
+            .append("itemName", getItemName())
+            .append("itemCode", getItemCode())
+            .append("itemValue", getItemValue())
+            .toString();
+    }
+}
+2. Mapper 接口
+
+主表Mapper：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/mapper/SalaryStandardMapper.java
+
+java
+package com.ruoyi.system.mapper;
+
+import java.util.List;
+import com.ruoyi.system.domain.SalaryStandard;
+
+/**
+ * 薪酬标准Mapper接口
+ */
+public interface SalaryStandardMapper 
+{
+    /**
+     * 查询薪酬标准
+     */
+    public SalaryStandard selectSalaryStandardById(Long standardId);
+
+    /**
+     * 查询薪酬标准列表
+     */
+    public List<SalaryStandard> selectSalaryStandardList(SalaryStandard salaryStandard);
+
+    /**
+     * 新增薪酬标准
+     */
+    public int insertSalaryStandard(SalaryStandard salaryStandard);
+
+    /**
+     * 修改薪酬标准
+     */
+    public int updateSalaryStandard(SalaryStandard salaryStandard);
+
+    /**
+     * 删除薪酬标准
+     */
+    public int deleteSalaryStandardById(Long standardId);
+
+    /**
+     * 批量删除薪酬标准
+     */
+    public int deleteSalaryStandardByIds(Long[] standardIds);
+
+    /**
+     * 校验标准名称是否唯一
+     */
+    public SalaryStandard checkStandardNameUnique(String standardName);
+}
+主表Mapper XML：RuoYi-Project/ruoyi-system/src/main/resources/mapper/system/SalaryStandardMapper.xml
+
+xml
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SalaryStandardMapper">
+    
+    <resultMap type="SalaryStandard" id="SalaryStandardResult">
+        <result property="standardId"    column="standard_id"    />
+        <result property="standardName"    column="standard_name"    />
+        <result property="postId"    column="post_id"    />
+        <result property="postName"    column="post_name"    />
+        <result property="effectiveDate"    column="effective_date"    />
+        <result property="expiryDate"    column="expiry_date"    />
+        <result property="status"    column="status"    />
+        <result property="remark"    column="remark"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <sql id="selectSalaryStandardVo">
+        select standard_id, standard_name, post_id, post_name, effective_date, expiry_date, status, remark, create_by, create_time, update_by, update_time from salary__standard
+    </sql>
+
+    <select id="selectSalaryStandardById" parameterType="Long" resultMap="SalaryStandardResult">
+        <include refid="selectSalaryStandardVo"/>
+        where standard_id = #{standardId}
+    </select>
+
+    <select id="selectSalaryStandardList" parameterType="SalaryStandard" resultMap="SalaryStandardResult">
+        <include refid="selectSalaryStandardVo"/>
+        <where>  
+            <if test="standardName != null and standardName != ''"> and standard_name like concat('%', #{standardName}, '%')</if>
+            <if test="postId != null and postId != ''"> and post_id = #{postId}</if>
+            <if test="postName != null and postName != ''"> and post_name like concat('%', #{postName}, '%')</if>
+            <if test="status != null and status != ''"> and status = #{status}</if>
+            <if test="effectiveDate != null"> and effective_date = #{effectiveDate}</if>
+        </where>
+        order by create_time desc
+    </select>
+    
+    <select id="checkStandardNameUnique" parameterType="String" resultMap="SalaryStandardResult">
+        <include refid="selectSalaryStandardVo"/>
+        where standard_name = #{standardName} limit 1
+    </select>
+
+    <insert id="insertSalaryStandard" parameterType="SalaryStandard" useGeneratedKeys="true" keyProperty="standardId">
+        insert into salary__standard
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="standardName != null and standardName != ''">standard_name,</if>
+            <if test="postId != null">post_id,</if>
+            <if test="postName != null and postName != ''">post_name,</if>
+            <if test="effectiveDate != null">effective_date,</if>
+            <if test="expiryDate != null">expiry_date,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="remark != null">remark,</if>
+            <if test="createBy != null">create_by,</if>
+            create_time
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="standardName != null and standardName != ''">#{standardName},</if>
+            <if test="postId != null">#{postId},</if>
+            <if test="postName != null and postName != ''">#{postName},</if>
+            <if test="effectiveDate != null">#{effectiveDate},</if>
+            <if test="expiryDate != null">#{expiryDate},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="createBy != null">#{createBy},</if>
+            sysdate()
+         </trim>
+    </insert>
+
+    <update id="updateSalaryStandard" parameterType="SalaryStandard">
+        update salary__standard
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="standardName != null and standardName != ''">standard_name = #{standardName},</if>
+            <if test="postId != null">post_id = #{postId},</if>
+            <if test="postName != null and postName != ''">post_name = #{postName},</if>
+            <if test="effectiveDate != null">effective_date = #{effectiveDate},</if>
+            <if test="expiryDate != null">expiry_date = #{expiryDate},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where standard_id = #{standardId}
+    </update>
+
+    <delete id="deleteSalaryStandardById" parameterType="Long">
+        delete from salary__standard where standard_id = #{standardId}
+    </delete>
+
+    <delete id="deleteSalaryStandardByIds" parameterType="String">
+        delete from salary__standard where standard_id in 
+        <foreach item="standardId" collection="array" open="(" separator="," close=")">
+            #{standardId}
+        </foreach>
+    </delete>
+
+</mapper>
+明细表Mapper：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/mapper/SalaryStandardDetailMapper.java
+
+java
+package com.ruoyi.system.mapper;
+
+import java.util.List;
+import com.ruoyi.system.domain.SalaryStandardDetail;
+
+/**
+ * 薪酬标准明细Mapper接口
+ */
+public interface SalaryStandardDetailMapper 
+{
+    /**
+     * 批量新增薪酬标准明细
+     */
+    public int batchSalaryStandardDetail(List<SalaryStandardDetail> salaryStandardDetailList);
+
+    /**
+     * 通过标准ID删除薪酬标准明细信息
+     */
+    public int deleteSalaryStandardDetailByStandardId(Long standardId);
+
+    /**
+     * 通过标准ID批量删除薪酬标准明细信息
+     */
+    public int deleteSalaryStandardDetailByStandardIds(Long[] standardIds);
+
+    /**
+     * 通过标准ID查询薪酬标准明细
+     */
+    public List<SalaryStandardDetail> selectSalaryStandardDetailByStandardId(Long standardId);
+}
+明细表Mapper XML：RuoYi-Project/ruoyi-system/src/main/resources/mapper/system/SalaryStandardDetailMapper.xml
+
+xml
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SalaryStandardDetailMapper">
+    
+    <resultMap type="SalaryStandardDetail" id="SalaryStandardDetailResult">
+        <result property="detailId"    column="detail_id"    />
+        <result property="standardId"    column="standard_id"    />
+        <result property="itemId"    column="item_id"    />
+        <result property="itemName"    column="item_name"    />
+        <result property="itemCode"    column="item_code"    />
+        <result property="itemValue"    column="item_value"    />
+    </resultMap>
+
+    <sql id="selectSalaryStandardDetailVo">
+        select detail_id, standard_id, item_id, item_name, item_code, item_value from salary__standard_detail
+    </sql>
+
+    <select id="selectSalaryStandardDetailByStandardId" parameterType="Long" resultMap="SalaryStandardDetailResult">
+        <include refid="selectSalaryStandardDetailVo"/>
+        where standard_id = #{standardId}
+    </select>
+
+    <insert id="batchSalaryStandardDetail">
+        insert into salary__standard_detail(standard_id, item_id, item_name, item_code, item_value) values
+        <foreach item="item" collection="list" separator=",">
+            (#{item.standardId}, #{item.itemId}, #{item.itemName}, #{item.itemCode}, #{item.itemValue})
+        </foreach>
+    </insert>
+
+    <delete id="deleteSalaryStandardDetailByStandardId" parameterType="Long">
+        delete from salary__standard_detail where standard_id = #{standardId}
+    </delete>
+
+    <delete id="deleteSalaryStandardDetailByStandardIds" parameterType="String">
+        delete from salary__standard_detail where standard_id in 
+        <foreach item="standardId" collection="array" open="(" separator="," close=")">
+            #{standardId}
+        </foreach>
+    </delete>
+
+</mapper>
+3. Service 层
+
+主表Service接口：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/service/ISalaryStandardService.java
+
+java
+package com.ruoyi.system.service;
+
+import java.util.List;
+import com.ruoyi.system.domain.SalaryStandard;
+
+/**
+ * 薪酬标准Service接口
+ */
+public interface ISalaryStandardService 
+{
+    /**
+     * 查询薪酬标准
+     */
+    public SalaryStandard selectSalaryStandardById(Long standardId);
+
+    /**
+     * 查询薪酬标准列表
+     */
+    public List<SalaryStandard> selectSalaryStandardList(SalaryStandard salaryStandard);
+
+    /**
+     * 新增薪酬标准
+     */
+    public int insertSalaryStandard(SalaryStandard salaryStandard);
+
+    /**
+     * 修改薪酬标准
+     */
+    public int updateSalaryStandard(SalaryStandard salaryStandard);
+
+    /**
+     * 批量删除薪酬标准
+     */
+    public int deleteSalaryStandardByIds(Long[] standardIds);
+
+    /**
+     * 删除薪酬标准信息
+     */
+    public int deleteSalaryStandardById(Long standardId);
+
+    /**
+     * 校验标准名称是否唯一
+     */
+    public String checkStandardNameUnique(SalaryStandard salaryStandard);
+}
+主表Service实现：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/service/impl/SalaryStandardServiceImpl.java
+
+java
+package com.ruoyi.system.service.impl;
+
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.ruoyi.system.mapper.SalaryStandardMapper;
+import com.ruoyi.system.mapper.SalaryStandardDetailMapper;
+import com.ruoyi.system.domain.SalaryStandard;
+import com.ruoyi.system.domain.SalaryStandardDetail;
+import com.ruoyi.system.service.ISalaryStandardService;
+import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.utils.StringUtils;
+
+/**
+ * 薪酬标准Service业务层处理
+ */
+@Service
+public class SalaryStandardServiceImpl implements ISalaryStandardService 
+{
+    @Autowired
+    private SalaryStandardMapper salaryStandardMapper;
+
+    @Autowired
+    private SalaryStandardDetailMapper salaryStandardDetailMapper;
+
+    /**
+     * 查询薪酬标准
+     */
+    @Override
+    public SalaryStandard selectSalaryStandardById(Long standardId)
+    {
+        SalaryStandard salaryStandard = salaryStandardMapper.selectSalaryStandardById(standardId);
+        if (salaryStandard != null) {
+            // 查询明细信息
+            List<SalaryStandardDetail> detailList = salaryStandardDetailMapper.selectSalaryStandardDetailByStandardId(standardId);
+            salaryStandard.setDetailList(detailList);
+        }
+        return salaryStandard;
+    }
+
+    /**
+     * 查询薪酬标准列表
+     */
+    @Override
+    public List<SalaryStandard> selectSalaryStandardList(SalaryStandard salaryStandard)
+    {
+        return salaryStandardMapper.selectSalaryStandardList(salaryStandard);
+    }
+
+    /**
+     * 新增薪酬标准
+     */
+    @Override
+    @Transactional
+    public int insertSalaryStandard(SalaryStandard salaryStandard)
+    {
+        int rows = salaryStandardMapper.insertSalaryStandard(salaryStandard);
+        // 新增明细数据
+        insertSalaryStandardDetail(salaryStandard);
+        return rows;
+    }
+
+    /**
+     * 修改薪酬标准
+     */
+    @Override
+    @Transactional
+    public int updateSalaryStandard(SalaryStandard salaryStandard)
+    {
+        // 删除原有明细数据
+        salaryStandardDetailMapper.deleteSalaryStandardDetailByStandardId(salaryStandard.getStandardId());
+        // 新增明细数据
+        insertSalaryStandardDetail(salaryStandard);
+        return salaryStandardMapper.updateSalaryStandard(salaryStandard);
+    }
+
+    /**
+     * 批量删除薪酬标准
+     */
+    @Override
+    @Transactional
+    public int deleteSalaryStandardByIds(Long[] standardIds)
+    {
+        // 删除明细数据
+        salaryStandardDetailMapper.deleteSalaryStandardDetailByStandardIds(standardIds);
+        return salaryStandardMapper.deleteSalaryStandardByIds(standardIds);
+    }
+
+    /**
+     * 删除薪酬标准信息
+     */
+    @Override
+    @Transactional
+    public int deleteSalaryStandardById(Long standardId)
+    {
+        // 删除明细数据
+        salaryStandardDetailMapper.deleteSalaryStandardDetailByStandardId(standardId);
+        return salaryStandardMapper.deleteSalaryStandardById(standardId);
+    }
+
+    /**
+     * 校验标准名称是否唯一
+     */
+    @Override
+    public String checkStandardNameUnique(SalaryStandard salaryStandard)
+    {
+        Long standardId = StringUtils.isNull(salaryStandard.getStandardId()) ? -1L : salaryStandard.getStandardId();
+        SalaryStandard info = salaryStandardMapper.checkStandardNameUnique(salaryStandard.getStandardName());
+        if (StringUtils.isNotNull(info) && info.getStandardId().longValue() != standardId.longValue())
+        {
+            return UserConstants.NOT_UNIQUE;
+        }
+        return UserConstants.UNIQUE;
+    }
+
+    /**
+     * 新增薪酬标准明细信息
+     */
+    public void insertSalaryStandardDetail(SalaryStandard salaryStandard)
+    {
+        List<SalaryStandardDetail> detailList = salaryStandard.getDetailList();
+        if (StringUtils.isNotNull(detailList))
+        {
+            for (SalaryStandardDetail detail : detailList)
+            {
+                detail.setStandardId(salaryStandard.getStandardId());
+            }
+            salaryStandardDetailMapper.batchSalaryStandardDetail(detailList);
+        }
+    }
+}
+4. Controller 层
+
+RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/controller/SalaryStandardController.java
+
+java
+package com.ruoyi.system.controller;
+
+import java.util.List;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import com.ruoyi.common.annotation.Log;
+import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.system.domain.SalaryStandard;
+import com.ruoyi.system.service.ISalaryStandardService;
+import com.ruoyi.common.constant.UserConstants;
+
+/**
+ * 薪酬标准信息Controller
+ */
+@RestController
+@RequestMapping("/system/standard")
+public class SalaryStandardController extends BaseController
+{
+    @Autowired
+    private ISalaryStandardService salaryStandardService;
+
+    /**
+     * 获取薪酬标准列表
+     */
+    @PreAuthorize("@ss.hasPermi('system:standard:list')")
+    @GetMapping("/list")
+    public TableDataInfo list(SalaryStandard salaryStandard)
+    {
+        startPage();
+        List<SalaryStandard> list = salaryStandardService.selectSalaryStandardList(salaryStandard);
+        return getDataTable(list);
+    }
+
+    /**
+     * 导出薪酬标准列表
+     */
+    @PreAuthorize("@ss.hasPermi('system:standard:export')")
+    @Log(title = "薪酬标准", businessType = BusinessType.EXPORT)
+    @GetMapping("/export")
+    public AjaxResult export(SalaryStandard salaryStandard)
+    {
+        List<SalaryStandard> list = salaryStandardService.selectSalaryStandardList(salaryStandard);
+        ExcelUtil<SalaryStandard> util = new ExcelUtil<SalaryStandard>(SalaryStandard.class);
+        return util.exportExcel(list, "薪酬标准数据");
+    }
+
+    /**
+     * 获取薪酬标准详细信息
+     */
+    @PreAuthorize("@ss.hasPermi('system:standard:query')")
+    @GetMapping(value = "/{standardId}")
+    public AjaxResult getInfo(@PathVariable("standardId") Long standardId)
+    {
+        return AjaxResult.success(salaryStandardService.selectSalaryStandardById(standardId));
+    }
+
+    /**
+     * 新增薪酬标准
+     */
+    @PreAuthorize("@ss.hasPermi('system:standard:add')")
+    @Log(title = "薪酬标准", businessType = BusinessType.INSERT)
+    @PostMapping
+    public AjaxResult add(@Validated @RequestBody SalaryStandard salaryStandard)
+    {
+        if (UserConstants.NOT_UNIQUE.equals(salaryStandardService.checkStandardNameUnique(salaryStandard)))
+        {
+            return AjaxResult.error("新增薪酬标准'" + salaryStandard.getStandardName() + "'失败，标准名称已存在");
+        }
+        salaryStandard.setCreateBy(getUsername());
+        return toAjax(salaryStandardService.insertSalaryStandard(salaryStandard));
+    }
+
+    /**
+     * 修改薪酬标准
+     */
+    @PreAuthorize("@ss.hasPermi('system:standard:edit')")
+    @Log(title = "薪酬标准", businessType = BusinessType.UPDATE)
+    @PutMapping
+    public AjaxResult edit(@Validated @RequestBody SalaryStandard salaryStandard)
+    {
+        if (UserConstants.NOT_UNIQUE.equals(salaryStandardService.checkStandardNameUnique(salaryStandard)))
+        {
+            return AjaxResult.error("修改薪酬标准'" + salaryStandard.getStandardName() + "'失败，标准名称已存在");
+        }
+        salaryStandard.setUpdateBy(getUsername());
+        return toAjax(salaryStandardService.updateSalaryStandard(salaryStandard));
+    }
+
+    /**
+     * 删除薪酬标准
+     */
+    @PreAuthorize("@ss.hasPermi('system:standard:remove')")
+    @Log(title = "薪酬标准", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{standardIds}")
+    public AjaxResult remove(@PathVariable Long[] standardIds)
+    {
+        return toAjax(salaryStandardService.deleteSalaryStandardByIds(standardIds));
+    }
+}
+第二部分：前端代码 (Vue.js)
+1. API 调用模块
+
+创建文件：RuoYi-Project/ruoyi-ui/src/api/system/salary/standard.js
+
+javascript
+import request from '@/utils/request'
+
+// 查询薪酬标准列表
+export function listStandard(query) {
+  return request({
+    url: '/system/standard/list',
+    method: 'get',
+    params: query
+  })
+}
+
+// 查询薪酬标准详细
+export function getStandard(standardId) {
+  return request({
+    url: '/system/standard/' + standardId,
+    method: 'get'
+  })
+}
+
+// 新增薪酬标准
+export function addStandard(data) {
+  return request({
+    url: '/system/standard',
+    method: 'post',
+    data: data
+  })
+}
+
+// 修改薪酬标准
+export function updateStandard(data) {
+  return request({
+    url: '/system/standard',
+    method: 'put',
+    data: data
+  })
+}
+
+// 删除薪酬标准
+export function delStandard(standardIds) {
+  return request({
+    url: '/system/standard/' + standardIds,
+    method: 'delete'
+  })
+}
+
+// 导出薪酬标准
+export function exportStandard(query) {
+  return request({
+    url: '/system/standard/export',
+    method: 'get',
+    params: query,
+    responseType: 'blob'
+  })
+}
+
+// 查询岗位列表
+export function listPost() {
+  return request({
+    url: '/system/post/list',
+    method: 'get'
+  })
+}
+
+// 查询薪酬项目列表（用于下拉选择）
+export function listSalaryItem() {
+  return request({
+    url: '/system/item/listAll',
+    method: 'get'
+  })
+}
+2. Vue 组件与页面
+
+创建文件：RuoYi-Project/ruoyi-ui/src/views/system/standard/index.vue
+
+vue
+<template>
+  <div class="app-container">
+    <el-form :model="queryParams" ref="queryForm" :inline="true" v-show="showSearch" label-width="100px">
+      <el-form-item label="标准名称" prop="standardName">
+        <el-input
+          v-model="queryParams.standardName"
+          placeholder="请输入标准名称"
+          clearable
+          size="small"
+          @keyup.enter.native="handleQuery"
+        />
+      </el-form-item>
+      <el-form-item label="岗位名称" prop="postName">
+        <el-input
+          v-model="queryParams.postName"
+          placeholder="请输入岗位名称"
+          clearable
+          size="small"
+          @keyup.enter.native="handleQuery"
+        />
+      </el-form-item>
+      <el-form-item label="状态" prop="status">
+        <el-select v-model="queryParams.status" placeholder="请选择状态" clearable size="small">
+          <el-option
+            v-for="dict in statusOptions"
+            :key="dict.dictValue"
+            :label="dict.dictLabel"
+            :value="dict.dictValue"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
+        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+      </el-form-item>
+    </el-form>
+
+    <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5">
+        <el-button
+          type="primary"
+          plain
+          icon="el-icon-plus"
+          size="mini"
+          @click="handleAdd"
+          v-hasPermi="['system:standard:add']"
+        >新增</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="warning"
+          plain
+          icon="el-icon-download"
+          size="mini"
+          @click="handleExport"
+          v-hasPermi="['system:standard:export']"
+        >导出</el-button>
+      </el-col>
+      <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
+    </el-row>
+
+    <el-table v-loading="loading" :data="standardList" @selection-change="handleSelectionChange">
+      <el-table-column type="selection" width="55" align="center" />
+      <el-table-column label="标准ID" align="center" prop="standardId" width="80" />
+      <el-table-column label="标准名称" align="center" prop="standardName" :show-overflow-tooltip="true" />
+      <el-table-column label="岗位名称" align="center" prop="postName" width="120" />
+      <el-table-column label="生效日期" align="center" prop="effectiveDate" width="120">
+        <template slot-scope="scope">
+          <span>{{ parseTime(scope.row.effectiveDate, '{y}-{m}-{d}') }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="失效日期" align="center" prop="expiryDate" width="120">
+        <template slot-scope="scope">
+          <span>{{ parseTime(scope.row.expiryDate, '{y}-{m}-{d}') }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" align="center" prop="status" :formatter="statusFormat" width="100" />
+      <el-table-column label="备注" align="center" prop="remark" :show-overflow-tooltip="true" />
+      <el-table-column label="创建时间" align="center" prop="createTime" width="160">
+        <template slot-scope="scope">
+          <span>{{ parseTime(scope.row.createTime) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="180">
+        <template slot-scope="scope">
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-edit"
+            @click="handleUpdate(scope.row)"
+            v-hasPermi="['system:standard:edit']"
+          >修改</el-button>
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-delete"
+            @click="handleDelete(scope.row)"
+            v-hasPermi="['system:standard:remove']"
+          >删除</el-button>
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-view"
+            @click="handleViewDetail(scope.row)"
+            v-hasPermi="['system:standard:query']"
+          >明细</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <pagination
+      v-show="total>0"
+      :total="total"
+      :page.sync="queryParams.pageNum"
+      :page-size.sync="queryParams.pageSize"
+      @pagination="getList"
+    />
+
+    <!-- 添加或修改薪酬标准对话框 -->
+    <el-dialog :title="title" :visible.sync="open" width="800px" append-to-body>
+      <el-form ref="form" :model="form" :rules="rules" label-width="120px">
+        <el-form-item label="标准名称" prop="standardName">
+          <el-input v-model="form.standardName" placeholder="请输入标准名称" />
+        </el-form-item>
+        <el-form-item label="关联岗位" prop="postId">
+          <el-select v-model="form.postId" placeholder="请选择岗位" @change="handlePostChange">
+            <el-option
+              v-for="post in postOptions"
+              :key="post.postId"
+              :label="post.postName"
+              :value="post.postId"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="生效日期" prop="effectiveDate">
+          <el-date-picker
+            v-model="form.effectiveDate"
+            type="date"
+            placeholder="选择生效日期"
+            value-format="yyyy-MM-dd"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item label="失效日期" prop="expiryDate">
+          <el-date-picker
+            v-model="form.expiryDate"
+            type="date"
+            placeholder="选择失效日期"
+            value-format="yyyy-MM-dd"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item label="状态" prop="status">
+          <el-radio-group v-model="form.status">
+            <el-radio
+              v-for="dict in statusOptions"
+              :key="dict.dictValue"
+              :label="dict.dictValue"
+            >{{dict.dictLabel}}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        
+        <!-- 明细项编辑区域 -->
+        <el-divider content-position="center">薪酬标准明细</el-divider>
+        <el-row :gutter="10" class="mb8">
+          <el-col :span="1.5">
+            <el-button type="primary" icon="el-icon-plus" size="mini" @click="handleAddDetail">添加</el-button>
+          </el-col>
+          <el-col :span="1.5">
+            <el-button type="danger" icon="el-icon-delete" size="mini" @click="handleDeleteDetail">删除</el-button>
+          </el-col>
+        </el-row>
+        <el-table :data="detailList" :row-class-name="rowDetailIndex" @selection-change="handleDetailSelectionChange" ref="detail">
+          <el-table-column type="selection" width="50" align="center" />
+          <el-table-column label="序号" align="center" prop="index" width="50"/>
+          <el-table-column label="薪酬项目" prop="itemId" width="150">
+            <template slot-scope="scope">
+              <el-select v-model="scope.row.itemId" placeholder="请选择项目" @change="handleItemChange(scope.row, $event)">
+                <el-option
+                  v-for="item in itemOptions"
+                  :key="item.itemId"
+                  :label="item.itemName"
+                  :value="item.itemId"
+                />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="项目编码" prop="itemCode" width="120">
+            <template slot-scope="scope">
+              <el-input v-model="scope.row.itemCode" placeholder="项目编码" readonly />
+            </template>
+          </el-table-column>
+          <el-table-column label="项目值" prop="itemValue" width="120">
+            <template slot-scope="scope">
+              <el-input v-model="scope.row.itemValue" placeholder="请输入项目值" />
+            </template>
+          </el-table-column>
+        </el-table>
+        
+        <el-form-item label="备注" prop="remark">
+          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="primary" @click="submitForm">确 定</el-button>
+        <el-button @click="cancel">取 消</el-button>
+      </div>
+    </el-dialog>
+
+    <!-- 查看明细对话框 -->
+    <el-dialog title="薪酬标准明细" :visible.sync="detailOpen" width="700px" append-to-body>
+      <el-table :data="detailViewList">
+        <el-table-column property="itemName" label="项目名称" width="150" />
+        <el-table-column property="itemCode" label="项目编码" width="120" />
+        <el-table-column property="itemValue" label="项目值" width="120" />
+      </el-table>
+    </el-dialog>
+  </div>
+</template>
+
+<script>
+import { listStandard, getStandard, delStandard, addStandard, updateStandard, exportStandard } from "@/api/system/salary/standard";
+import { listPost } from "@/api/system/post";
+import { listSalaryItem } from "@/api/system/salary/item";
+
+export default {
+  name: "SalaryStandard",
+  data() {
+    return {
+      // 遮罩层
+      loading: true,
+      // 显示搜索条件
+      showSearch: true,
+      // 总条数
+      total: 0,
+      // 薪酬标准表格数据
+      standardList: [],
+      // 弹出层标题
+      title: "",
+      // 是否显示弹出层
+      open: false,
+      // 是否显示明细弹出层
+      detailOpen: false,
+      // 查询参数
+      queryParams: {
+        pageNum: 1,
+        pageSize: 10,
+        standardName: undefined,
+        postName: undefined,
+        status: undefined
+      },
+      // 表单参数
+      form: {},
+      // 表单校验
+      rules: {
+        standardName: [
+          { required: true, message: "标准名称不能为空", trigger: "blur" }
+        ],
+        postId: [
+          { required: true, message: "关联岗位不能为空", trigger: "blur" }
+        ],
+        effectiveDate: [
+          { required: true, message: "生效日期不能为空", trigger: "blur" }
+        ],
+        status: [
+          { required: true, message: "状态不能为空", trigger: "blur" }
+        ]
+      },
+      // 岗位选项
+      postOptions: [],
+      // 薪酬项目选项
+      itemOptions: [],
+      // 明细列表
+      detailList: [],
+      // 查看明细列表
+      detailViewList: [],
+      // 选中明细数组
+      checkedDetails: [],
+      // 数据字典：状态
+      statusOptions: []
+    };
+  },
+  created() {
+    this.getList();
+    this.getPostList();
+    this.getItemList();
+    this.getDicts("salary_standard_status").then(response => {
+      this.statusOptions = response.data;
+    });
+  },
+  methods: {
+    /** 查询薪酬标准列表 */
+    getList() {
+      this.loading = true;
+      listStandard(this.queryParams).then(response => {
+        this.standardList = response.rows;
+        this.total = response.total;
+        this.loading = false;
+      });
+    },
+    // 状态字典翻译
+    statusFormat(row, column) {
+      return this.selectDictLabel(this.statusOptions, row.status);
+    },
+    // 取消按钮
+    cancel() {
+      this.open = false;
+      this.reset();
+    },
+    // 表单重置
+    reset() {
+      this.form = {
+        standardId: undefined,
+        standardName: undefined,
+        postId: undefined,
+        postName: undefined,
+        effectiveDate: undefined,
+        expiryDate: undefined,
+        status: "2", // 默认草稿状态
+        remark: undefined,
+        detailList: []
+      };
+      this.detailList = [];
+      this.resetForm("form");
+    },
+    /** 搜索按钮操作 */
+    handleQuery() {
+      this.queryParams.pageNum = 1;
+      this.getList();
+    },
+    /** 重置按钮操作 */
+    resetQuery() {
+      this.resetForm("queryForm");
+      this.handleQuery();
+    },
+    // 多选框选中数据
+    handleSelectionChange(selection) {
+      this.ids = selection.map(item => item.standardId);
+      this.single = selection.length != 1;
+      this.multiple = !selection.length;
+    },
+    // 多选框选中明细数据
+    handleDetailSelectionChange(selection) {
+      this.checkedDetails = selection.map(item => item.index);
+    },
+    // 明细行的唯一标识
+    rowDetailIndex({ row, rowIndex }) {
+      row.index = rowIndex;
+    },
+    /** 新增按钮操作 */
+    handleAdd() {
+      this.reset();
+      this.open = true;
+      this.title = "添加薪酬标准";
+    },
+    /** 修改按钮操作 */
+    handleUpdate(row) {
+      this.reset();
+      const standardId = row.standardId || this.ids;
+      getStandard(standardId).then(response => {
+        this.form = response.data;
+        this.detailList = response.data.detailList || [];
+        this.open = true;
+        this.title = "修改薪酬标准";
+      });
+    },
+    /** 查看明细按钮操作 */
+    handleViewDetail(row) {
+      const standardId = row.standardId;
+      getStandard(standardId).then(response => {
+        this.detailViewList = response.data.detailList || [];
+        this.detailOpen = true;
+      });
+    },
+    /** 提交按钮 */
+    submitForm() {
+      this.$refs["form"].validate(valid => {
+        if (valid) {
+          this.form.detailList = this.detailList;
+          if (this.form.standardId != null) {
+            updateStandard(this.form).then(response => {
+              this.$modal.msgSuccess("修改成功");
+              this.open = false;
+              this.getList();
+            });
+          } else {
+            addStandard(this.form).then(response => {
+              this.$modal.msgSuccess("新增成功");
+              this.open = false;
+              this.getList();
+            });
+          }
+        }
+      });
+    },
+    /** 删除按钮操作 */
+    handleDelete(row) {
+      const standardIds = row.standardId || this.ids;
+      this.$modal.confirm('是否确认删除薪酬标准ID为"' + standardIds + '"的数据项？').then(function() {
+        return delStandard(standardIds);
+      }).then(() => {
+        this.getList();
+        this.$modal.msgSuccess("删除成功");
+      }).catch(() => {});
+    },
+    /** 导出按钮操作 */
+    handleExport() {
+      const queryParams = this.queryParams;
+      this.$modal.confirm('是否确认导出所有薪酬标准数据项？').then(() => {
+        this.exportLoading = true;
+        return exportStandard(queryParams);
+      }).then(response => {
+        this.download(response, "薪酬标准数据");
+        this.exportLoading = false;
+      }).catch(() => {});
+    },
+    /** 查询岗位列表 */
+    getPostList() {
+      listPost().then(response => {
+        this.postOptions = response.rows;
+      });
+    },
+    /** 查询薪酬项目列表 */
+    getItemList() {
+      listSalaryItem().then(response => {
+        this.itemOptions = response.rows;
+      });
+    },
+    /** 岗位选择变化 */
+    handlePostChange(postId) {
+      const post = this.postOptions.find(item => item.postId === postId);
+      if (post) {
+        this.form.postName = post.postName;
+      }
+    },
+    /** 项目选择变化 */
+    handleItemChange(row, itemId) {
+      const item = this.itemOptions.find(item => item.itemId === itemId);
+      if (item) {
+        row.itemName = item.itemName;
+        row.itemCode = item.itemCode;
+      }
+    },
+    /** 添加明细按钮操作 */
+    handleAddDetail() {
+      let item = {
+        itemId: undefined,
+        itemName: "",
+        itemCode: "",
+        itemValue: 0
+      };
+      this.detailList.push(item);
+    },
+    /** 删除明细按钮操作 */
+    handleDeleteDetail() {
+      if (this.checkedDetails.length === 0) {
+        this.$modal.msgError("请先选择要删除的明细数据");
+        return;
+      }
+      this.detailList = this.detailList.filter(item => !this.checkedDetails.includes(item.index));
+    }
+  }
+};
+</script>
+第三部分：系统集成配置
+1. 菜单SQL
+
+sql
+-- 子菜单（薪酬标准管理）
+INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+VALUES ('薪酬标准管理', @parentId, 2, 'standard', 'system/standard/index', 1, 0, 'C', '0', '0', 'system:standard:list', '#', 'admin', sysdate(), '', NULL, '');
+
+-- 获取上面插入的子菜单ID
+SELECT @childId := LAST_INSERT_ID();
+
+-- 按钮权限
+INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+VALUES
+('薪酬标准查询', @childId, 1, '#', '', 1, 0, 'F', '0', '0', 'system:standard:query', '#', 'admin', sysdate(), '', NULL, ''),
+('薪酬标准新增', @childId, 2, '#', '', 1, 0, 'F', '0', '0', 'system:standard:add', '#', 'admin', sysdate(), '', NULL, ''),
+('薪酬标准修改', @childId, 3, '#', '', 1, 0, 'F', '0', '0', 'system:standard:edit', '#', 'admin', sysdate(), '', NULL, ''),
+('薪酬标准删除', @childId, 4, '#', '', 1, 0, 'F', '0', '0', 'system:standard:remove', '#', 'admin', sysdate(), '', NULL, ''),
+('薪酬标准导出', @childId, 5, '#', '', 1, 0, 'F', '0', '0', 'system:standard:export', '#', 'admin', sysdate(), '', NULL, '');
+2. 数据字典SQL
+
+sql
+-- 标准状态
+INSERT INTO sys_dict_type (dict_name, dict_type, status, create_by, create_time, update_by, update_time, remark)
+VALUES ('标准状态', 'salary_standard_status', '0', 'admin', sysdate(), '', NULL, '薪酬标准状态列表');
+
+INSERT INTO sys_dict_data (dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, update_by, update_time, remark)
+VALUES
+('生效中', '0', 'salary_standard_status', '', 'primary', 'Y', '0', 'admin', sysdate(), '', NULL, ''),
+('已失效', '1', 'salary_standard_status', '', 'danger', 'N', '0', 'admin', sysdate(), '', NULL, ''),
+('草稿', '2', 'salary_standard_status', '', 'info', 'N', '0', 'admin', sysdate(), '', NULL, '');
+3. 创建数据库表SQL
+
+sql
+-- 主表
+CREATE TABLE `salary__standard` (
+  `standard_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '标准ID',
+  `standard_name` varchar(100) NOT NULL COMMENT '标准名称',
+  `post_id` bigint(20) NOT NULL COMMENT '关联岗位ID',
+  `post_name` varchar(50) NOT NULL COMMENT '岗位名称',
+  `effective_date` date NOT NULL COMMENT '生效日期',
+  `expiry_date` date DEFAULT NULL COMMENT '失效日期',
+  `status` char(1) NOT NULL DEFAULT '0' COMMENT '状态（0生效中 1已失效 2草稿）',
+  `remark` varchar(500) DEFAULT NULL COMMENT '备注',
+  `create_by` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`standard_id`),
+  UNIQUE KEY `standard_name` (`standard_name`)
+) ENGINE=InnoDB AUTO_INCREMENT=100 DEFAULT CHARSET=utf8mb4 COMMENT='薪酬标准主表';
+
+-- 明细表
+CREATE TABLE `salary__standard_detail` (
+  `detail_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '明细ID',
+  `standard_id` bigint(20) NOT NULL COMMENT '标准ID',
+  `item_id` bigint(20) NOT NULL COMMENT '项目ID',
+  `item_name` varchar(50) DEFAULT '' COMMENT '项目名称',
+  `item_code` varchar(30) DEFAULT '' COMMENT '项目编码',
+  `item_value` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '项目值',
+  PRIMARY KEY (`detail_id`),
+  KEY `standard_id` (`standard_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COMMENT='薪酬标准明细表';
+4. 后端代码补充
+
+在薪酬项目设置的Controller中添加一个接口，用于获取所有薪酬项目（不分页）：
+
+在 SalaryItemController.java 中添加：
+
+java
+/**
+ * 获取所有薪酬项目列表（用于下拉选择）
+ */
+@PreAuthorize("@ss.hasPermi('system:item:list')")
+@GetMapping("/listAll")
+public AjaxResult listAll(SalaryItem salaryItem)
+{
+    List<SalaryItem> list = salaryItemService.selectSalaryItemList(salaryItem);
+    return AjaxResult.success(list);
+}
+使用说明
+执行SQL： 将 第三部分：系统集成配置 中的SQL脚本在若依项目的数据库中按顺序执行。
+
+放置后端代码： 将 第一部分：后端代码 中的Java文件放入RuoYi项目的对应目录。
+
+放置前端代码： 将 第二部分：前端代码 中的JS和Vue文件放入RuoYi-Vue项目的对应目录。
+
+重启项目： 重启后端Spring Boot服务和前端npm服务。
+
+访问系统： 登录若依系统，您应该在 系统管理 -> 薪酬管理 下看到 薪酬标准管理 菜单，并可以进行所有CRUD操作。
+
+这个模块实现了主附表结构，允许用户创建包含多个薪酬项目的薪酬标准。您可以将此代码提供给 trae cn 进行集成。
+
+接下来，您需要我继续生成哪个模块？员工薪酬方案、薪酬核算与发放，还是个税与社保配置？
+

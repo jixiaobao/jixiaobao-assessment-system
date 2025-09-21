@@ -1,0 +1,29 @@
+# 薪酬项目API仍404问题求助
+
+## 当前情况
+
+在RuoYi-Vue框架中，我遇到了一个奇怪的问题：
+
+1. **系统测试页面正常**：`/test/index` 页面调用 `/api-test/hello` 接口正常工作
+2. **薪酬项目测试页面失败**：`/system/item/test` 页面调用 `/system/item/list` 接口始终返回404错误
+
+## 已完成的检查和配置
+
+1. **后端控制器**：
+   - 在 `ruoyi-admin` 模块的 `com.ruoyi.web.controller.system` 包下创建了 `SalaryItemController`
+   - 控制器使用 `@RequestMapping("/system/item")` 注解
+   - 包含 `@GetMapping("/list")` 方法
+   - 依赖注入了 `ISalaryItemService` 服务
+
+2. **接口验证**：
+   - 使用 `Invoke-WebRequest` 测试 `http://localhost:8080/system/item/list` 返回了401认证失败（而非404）
+   - 这表明接口存在但需要认证
+
+3. **前端配置**：
+   - 前端路由配置正确
+   - API文件使用正确的路径 `'/system/item/...'`
+   - 请求工具 `request.js` 配置了拦截器添加token
+
+## 疑问
+
+为什么在系统测试页面API调用正常的情况下，薪酬项目测试页面的API调用仍然返回404错误？可能的原因是什么？我应该如何排查和解决这个问题？

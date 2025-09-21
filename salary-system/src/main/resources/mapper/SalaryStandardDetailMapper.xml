@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.salary.mapper.SalaryStandardDetailMapper">
+    <resultMap type="SalaryStandardDetail" id="SalaryStandardDetailResult">
+        <id     property="detailId"          column="detail_id"          />
+        <result property="standardId"        column="standard_id"        />
+        <result property="itemId"            column="item_id"            />
+        <result property="itemName"          column="item_name"          />
+        <result property="amount"            column="amount"             />
+        <result property="calculationMethod" column="calculation_method" />
+    </resultMap>
+
+    <sql id="selectSalaryStandardDetailVo">
+        select detail_id, standard_id, item_id, item_name, amount, calculation_method 
+        from salary_standard_detail
+    </sql>
+
+    <select id="selectSalaryStandardDetailByStandardId" parameterType="Long" resultMap="SalaryStandardDetailResult">
+        <include refid="selectSalaryStandardDetailVo"/>
+        where standard_id = #{standardId}
+    </select>
+
+    <insert id="batchSalaryStandardDetail">
+        insert into salary_standard_detail(standard_id, item_id, item_name, amount, calculation_method)
+        values
+        <foreach collection="list" item="detail" separator=",">
+            (#{detail.standardId}, #{detail.itemId}, #{detail.itemName}, #{detail.amount}, #{detail.calculationMethod})
+        </foreach>
+    </insert>
+
+    <delete id="deleteSalaryStandardDetailByStandardId" parameterType="Long">
+        delete from salary_standard_detail where standard_id = #{standardId}
+    </delete>
+
+    <delete id="deleteSalaryStandardDetailByStandardIds" parameterType="String">
+        delete from salary_standard_detail where standard_id in
+        <foreach item="standardId" collection="array" open="(" separator="," close=")">
+            #{standardId}
+        </foreach>
+    </delete>
+</mapper>

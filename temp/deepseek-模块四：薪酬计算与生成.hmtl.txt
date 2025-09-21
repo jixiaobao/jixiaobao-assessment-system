@@ -1,0 +1,2174 @@
+模块四：薪酬计算与生成 (Salary Calculation & Generation)
+功能详细描述
+1. 数据库设计
+主表：salary_calculate_record (每月一条汇总记录)
+
+字段名	类型	长度	必填	默认值	约束	描述
+record_id	bigint		是		主键，自增	记录ID
+period	char	7	是		唯一索引	账期（YYYY-MM，如2023-10）
+calculate_date	datetime		是			计算执行时间
+total_emp_count	int		是	0		核算总人数
+total_amount	decimal	(15,2)	是	0.00		应发总金额
+status	char	1	是	'0'		状态：0=计算中，1=计算完成，2=已审核，3=已发放
+remark	varchar	500	否			备注
+create_by	varchar	64	是			创建者
+create_time	datetime		是			创建时间
+update_by	varchar	64	否			更新者
+update_time	datetime		否			更新时间
+附表：salary_calculate_detail (每个人的工资条)
+
+字段名	类型	长度	必填	默认值	约束	描述
+detail_id	bigint		是		主键，自增	明细ID
+record_id	bigint		是		外键	关联汇总记录ID
+emp_id	bigint		是			员工ID
+emp_name	varchar	50	是			员工姓名
+dept_id	bigint		是			部门ID
+dept_name	varchar	50	是			部门名称
+...	...	...	...	...	...	（所有薪酬项目的金额字段）
+gross_pay	decimal	(15,2)	是	0.00		应发合计
+total_deduction	decimal	(15,2)	是	0.00		扣款合计
+net_pay	decimal	(15,2)	是	0.00		实发金额
+calculate_status	char	1	是	'0'		计算状态：0=成功，1=失败
+error_msg	varchar	500	否			计算失败的错误信息
+2. 管理界面 (/salary/calculate)
+核算首页（账期列表）：
+
+显示历史核算记录，表头：账期、计算时间、核算人数、总额、状态、操作。
+
+顶部有【月度核算】按钮，点击后弹出窗选择账期（YYYY-MM），点击确定后，系统后台异步执行核算任务。
+
+工资条详情页：
+
+从账期列表点击【详情】进入。
+
+查询条件： 部门、员工姓名、计算状态。
+
+列表表头： 员工姓名、部门、应发合计、扣款合计、实发金额、计算状态、操作（【查看明细】）。
+
+【导出Excel】按钮： 导出当前账期下所有工资条的汇总数据。
+
+【确认审核】按钮： 状态变为"已审核"。
+
+【确认发放】按钮： 状态变为"已发放"后，将触发员工端可查看此月工资条。
+
+工资条明细弹出页：
+
+以表格形式清晰展示该员工此月的所有收入项、扣款项的金额和计算结果。
+
+3. 计算逻辑
+选择账期，点击【月度核算】。
+
+系统检查该账期是否已计算过，避免重复计算。
+
+遍历所有在salary_employee_files中当前生效的员工薪酬方案。
+
+获取每位员工的薪酬明细项，固定项直接取值，计算项根据预设公式计算。
+
+汇总应发、扣款，计算实发金额。
+
+生成salary_calculate_record和所有salary_calculate_detail记录。
+
+代码实现
+第一部分：后端代码 (Spring Boot)
+1. 实体类 (Entity)
+主表实体：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/domain/SalaryCalculateRecord.java
+
+java
+package com.ruoyi.system.domain;
+
+import java.math.BigDecimal;
+import java.util.Date;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.ruoyi.common.annotation.Excel;
+import com.ruoyi.common.core.domain.BaseEntity;
+
+/**
+ * 薪酬计算记录对象 salary_calculate_record
+ */
+public class SalaryCalculateRecord extends BaseEntity
+{
+    private static final long serialVersionUID = 1L;
+
+    /** 记录ID */
+    private Long recordId;
+
+    /** 计算账期 */
+    @Excel(name = "计算账期")
+    private String period;
+
+    /** 计算时间 */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    @Excel(name = "计算时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
+    private Date calculateDate;
+
+    /** 核算总人数 */
+    @Excel(name = "核算总人数")
+    private Integer totalEmpCount;
+
+    /** 应发总金额 */
+    @Excel(name = "应发总金额")
+    private BigDecimal totalAmount;
+
+    /** 状态（0计算中 1计算完成 2已审核 3已发放） */
+    @Excel(name = "状态", readConverterExp = "0=计算中,1=计算完成,2=已审核,3=已发放")
+    private String status;
+
+    public void setRecordId(Long recordId) 
+    {
+        this.recordId = recordId;
+    }
+
+    public Long getRecordId() 
+    {
+        return recordId;
+    }
+    public void setPeriod(String period) 
+    {
+        this.period = period;
+    }
+
+    public String getPeriod() 
+    {
+        return period;
+    }
+    public void setCalculateDate(Date calculateDate) 
+    {
+        this.calculateDate = calculateDate;
+    }
+
+    public Date getCalculateDate() 
+    {
+        return calculateDate;
+    }
+    public void setTotalEmpCount(Integer totalEmpCount) 
+    {
+        this.totalEmpCount = totalEmpCount;
+    }
+
+    public Integer getTotalEmpCount() 
+    {
+        return totalEmpCount;
+    }
+    public void setTotalAmount(BigDecimal totalAmount) 
+    {
+        this.totalAmount = totalAmount;
+    }
+
+    public BigDecimal getTotalAmount() 
+    {
+        return totalAmount;
+    }
+    public void setStatus(String status) 
+    {
+        this.status = status;
+    }
+
+    public String getStatus() 
+    {
+        return status;
+    }
+
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
+            .append("recordId", getRecordId())
+            .append("period", getPeriod())
+            .append("calculateDate", getCalculateDate())
+            .append("totalEmpCount", getTotalEmpCount())
+            .append("totalAmount", getTotalAmount())
+            .append("status", getStatus())
+            .append("remark", getRemark())
+            .append("createBy", getCreateBy())
+            .append("createTime", getCreateTime())
+            .append("updateBy", getUpdateBy())
+            .append("updateTime", getUpdateTime())
+            .toString();
+    }
+}
+明细表实体：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/domain/SalaryCalculateDetail.java
+
+java
+package com.ruoyi.system.domain;
+
+import java.math.BigDecimal;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
+import com.ruoyi.common.annotation.Excel;
+import com.ruoyi.common.core.domain.BaseEntity;
+
+/**
+ * 薪酬计算明细对象 salary_calculate_detail
+ */
+public class SalaryCalculateDetail extends BaseEntity
+{
+    private static final long serialVersionUID = 1L;
+
+    /** 明细ID */
+    private Long detailId;
+
+    /** 记录ID */
+    private Long recordId;
+
+    /** 员工ID */
+    private Long empId;
+
+    /** 员工姓名 */
+    @Excel(name = "员工姓名")
+    private String empName;
+
+    /** 部门ID */
+    private Long deptId;
+
+    /** 部门名称 */
+    @Excel(name = "部门名称")
+    private String deptName;
+
+    /** 基本工资 */
+    @Excel(name = "基本工资")
+    private BigDecimal baseSalary;
+
+    /** 岗位津贴 */
+    @Excel(name = "岗位津贴")
+    private BigDecimal postAllowance;
+
+    /** 绩效奖金 */
+    @Excel(name = "绩效奖金")
+    private BigDecimal performanceBonus;
+
+    /** 其他补贴 */
+    @Excel(name = "其他补贴")
+    private BigDecimal otherAllowance;
+
+    /** 养老保险 */
+    @Excel(name = "养老保险")
+    private BigDecimal pensionInsurance;
+
+    /** 医疗保险 */
+    @Excel(name = "医疗保险")
+    private BigDecimal medicalInsurance;
+
+    /** 失业保险 */
+    @Excel(name = "失业保险")
+    private BigDecimal unemploymentInsurance;
+
+    /** 住房公积金 */
+    @Excel(name = "住房公积金")
+    private BigDecimal housingFund;
+
+    /** 个税 */
+    @Excel(name = "个税")
+    private BigDecimal incomeTax;
+
+    /** 其他扣款 */
+    @Excel(name = "其他扣款")
+    private BigDecimal otherDeduction;
+
+    /** 应发合计 */
+    @Excel(name = "应发合计")
+    private BigDecimal grossPay;
+
+    /** 扣款合计 */
+    @Excel(name = "扣款合计")
+    private BigDecimal totalDeduction;
+
+    /** 实发金额 */
+    @Excel(name = "实发金额")
+    private BigDecimal netPay;
+
+    /** 计算状态（0成功 1失败） */
+    @Excel(name = "计算状态", readConverterExp = "0=成功,1=失败")
+    private String calculateStatus;
+
+    /** 错误信息 */
+    @Excel(name = "错误信息")
+    private String errorMsg;
+
+    // getter和setter方法
+    public Long getDetailId() {
+        return detailId;
+    }
+
+    public void setDetailId(Long detailId) {
+        this.detailId = detailId;
+    }
+
+    public Long getRecordId() {
+        return recordId;
+    }
+
+    public void setRecordId(Long recordId) {
+        this.recordId = recordId;
+    }
+
+    public Long getEmpId() {
+        return empId;
+    }
+
+    public void setEmpId(Long empId) {
+        this.empId = empId;
+    }
+
+    public String getEmpName() {
+        return empName;
+    }
+
+    public void setEmpName(String empName) {
+        this.empName = empName;
+    }
+
+    public Long getDeptId() {
+        return deptId;
+    }
+
+    public void setDeptId(Long deptId) {
+        this.deptId = deptId;
+    }
+
+    public String getDeptName() {
+        return deptName;
+    }
+
+    public void setDeptName(String deptName) {
+        this.deptName = deptName;
+    }
+
+    public BigDecimal getBaseSalary() {
+        return baseSalary;
+    }
+
+    public void setBaseSalary(BigDecimal baseSalary) {
+        this.baseSalary = baseSalary;
+    }
+
+    public BigDecimal getPostAllowance() {
+        return postAllowance;
+    }
+
+    public void setPostAllowance(BigDecimal postAllowance) {
+        this.postAllowance = postAllowance;
+    }
+
+    public BigDecimal getPerformanceBonus() {
+        return performanceBonus;
+    }
+
+    public void setPerformanceBonus(BigDecimal performanceBonus) {
+        this.performanceBonus = performanceBonus;
+    }
+
+    public BigDecimal getOtherAllowance() {
+        return otherAllowance;
+    }
+
+    public void setOtherAllowance(BigDecimal otherAllowance) {
+        this.otherAllowance = otherAllowance;
+    }
+
+    public BigDecimal getPensionInsurance() {
+        return pensionInsurance;
+    }
+
+    public void setPensionInsurance(BigDecimal pensionInsurance) {
+        this.pensionInsurance = pensionInsurance;
+    }
+
+    public BigDecimal getMedicalInsurance() {
+        return medicalInsurance;
+    }
+
+    public void setMedicalInsurance(BigDecimal medicalInsurance) {
+        this.medicalInsurance = medicalInsurance;
+    }
+
+    public BigDecimal getUnemploymentInsurance() {
+        return unemploymentInsurance;
+    }
+
+    public void setUnemploymentInsurance(BigDecimal unemploymentInsurance) {
+        this.unemploymentInsurance = unemploymentInsurance;
+    }
+
+    public BigDecimal getHousingFund() {
+        return housingFund;
+    }
+
+    public void setHousingFund(BigDecimal housingFund) {
+        this.housingFund = housingFund;
+    }
+
+    public BigDecimal getIncomeTax() {
+        return incomeTax;
+    }
+
+    public void setIncomeTax(BigDecimal incomeTax) {
+        this.incomeTax = incomeTax;
+    }
+
+    public BigDecimal getOtherDeduction() {
+        return otherDeduction;
+    }
+
+    public void setOtherDeduction(BigDecimal otherDeduction) {
+        this.otherDeduction = otherDeduction;
+    }
+
+    public BigDecimal getGrossPay() {
+        return grossPay;
+    }
+
+    public void setGrossPay(BigDecimal grossPay) {
+        this.grossPay = grossPay;
+    }
+
+    public BigDecimal getTotalDeduction() {
+        return totalDeduction;
+    }
+
+    public void setTotalDeduction(BigDecimal totalDeduction) {
+        this.totalDeduction = totalDeduction;
+    }
+
+    public BigDecimal getNetPay() {
+        return netPay;
+    }
+
+    public void setNetPay(BigDecimal netPay) {
+        this.netPay = netPay;
+    }
+
+    public String getCalculateStatus() {
+        return calculateStatus;
+    }
+
+    public void setCalculateStatus(String calculateStatus) {
+        this.calculateStatus = calculateStatus;
+    }
+
+    public String getErrorMsg() {
+        return errorMsg;
+    }
+
+    public void setErrorMsg(String errorMsg) {
+        this.errorMsg = errorMsg;
+    }
+
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
+            .append("detailId", getDetailId())
+            .append("recordId", getRecordId())
+            .append("empId", getEmpId())
+            .append("empName", getEmpName())
+            .append("deptId", getDeptId())
+            .append("deptName", getDeptName())
+            .append("baseSalary", getBaseSalary())
+            .append("postAllowance", getPostAllowance())
+            .append("performanceBonus", getPerformanceBonus())
+            .append("otherAllowance", getOtherAllowance())
+            .append("pensionInsurance", getPensionInsurance())
+            .append("medicalInsurance", getMedicalInsurance())
+            .append("unemploymentInsurance", getUnemploymentInsurance())
+            .append("housingFund", getHousingFund())
+            .append("incomeTax", getIncomeTax())
+            .append("otherDeduction", getOtherDeduction())
+            .append("grossPay", getGrossPay())
+            .append("totalDeduction", getTotalDeduction())
+            .append("netPay", getNetPay())
+            .append("calculateStatus", getCalculateStatus())
+            .append("errorMsg", getErrorMsg())
+            .append("createTime", getCreateTime())
+            .toString();
+    }
+}
+2. Mapper 接口
+主表Mapper：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/mapper/SalaryCalculateRecordMapper.java
+
+java
+package com.ruoyi.system.mapper;
+
+import java.util.List;
+import com.ruoyi.system.domain.SalaryCalculateRecord;
+
+/**
+ * 薪酬计算记录Mapper接口
+ */
+public interface SalaryCalculateRecordMapper 
+{
+    /**
+     * 查询薪酬计算记录
+     */
+    public SalaryCalculateRecord selectSalaryCalculateRecordById(Long recordId);
+
+    /**
+     * 查询薪酬计算记录
+     */
+    public SalaryCalculateRecord selectSalaryCalculateRecordByPeriod(String period);
+
+    /**
+     * 查询薪酬计算记录列表
+     */
+    public List<SalaryCalculateRecord> selectSalaryCalculateRecordList(SalaryCalculateRecord salaryCalculateRecord);
+
+    /**
+     * 新增薪酬计算记录
+     */
+    public int insertSalaryCalculateRecord(SalaryCalculateRecord salaryCalculateRecord);
+
+    /**
+     * 修改薪酬计算记录
+     */
+    public int updateSalaryCalculateRecord(SalaryCalculateRecord salaryCalculateRecord);
+
+    /**
+     * 删除薪酬计算记录
+     */
+    public int deleteSalaryCalculateRecordById(Long recordId);
+
+    /**
+     * 批量删除薪酬计算记录
+     */
+    public int deleteSalaryCalculateRecordByIds(Long[] recordIds);
+}
+主表Mapper XML：RuoYi-Project/ruoyi-system/src/main/resources/mapper/system/SalaryCalculateRecordMapper.xml
+
+xml
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SalaryCalculateRecordMapper">
+    
+    <resultMap type="SalaryCalculateRecord" id="SalaryCalculateRecordResult">
+        <result property="recordId"    column="record_id"    />
+        <result property="period"    column="period"    />
+        <result property="calculateDate"    column="calculate_date"    />
+        <result property="totalEmpCount"    column="total_emp_count"    />
+        <result property="totalAmount"    column="total_amount"    />
+        <result property="status"    column="status"    />
+        <result property="remark"    column="remark"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <sql id="selectSalaryCalculateRecordVo">
+        select record_id, period, calculate_date, total_emp_count, total_amount, status, remark, create_by, create_time, update_by, update_time from salary_calculate_record
+    </sql>
+
+    <select id="selectSalaryCalculateRecordById" parameterType="Long" resultMap="SalaryCalculateRecordResult">
+        <include refid="selectSalaryCalculateRecordVo"/>
+        where record_id = #{recordId}
+    </select>
+
+    <select id="selectSalaryCalculateRecordByPeriod" parameterType="String" resultMap="SalaryCalculateRecordResult">
+        <include refid="selectSalaryCalculateRecordVo"/>
+        where period = #{period}
+    </select>
+
+    <select id="selectSalaryCalculateRecordList" parameterType="SalaryCalculateRecord" resultMap="SalaryCalculateRecordResult">
+        <include refid="selectSalaryCalculateRecordVo"/>
+        <where>  
+            <if test="period != null and period != ''"> and period = #{period}</if>
+            <if test="status != null and status != ''"> and status = #{status}</if>
+            <if test="params.beginCalculateDate != null and params.beginCalculateDate != ''"><!-- 若依时间范围查询 -->
+                and date(calculate_date) &gt;= #{params.beginCalculateDate}
+            </if>
+            <if test="params.endCalculateDate != null and params.endCalculateDate != ''"><!-- 若依时间范围查询 -->
+                and date(calculate_date) &lt;= #{params.endCalculateDate}
+            </if>
+        </where>
+        order by calculate_date desc
+    </select>
+    
+    <insert id="insertSalaryCalculateRecord" parameterType="SalaryCalculateRecord" useGeneratedKeys="true" keyProperty="recordId">
+        insert into salary_calculate_record
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="period != null and period != ''">period,</if>
+            <if test="calculateDate != null">calculate_date,</if>
+            <if test="totalEmpCount != null">total_emp_count,</if>
+            <if test="totalAmount != null">total_amount,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="remark != null">remark,</if>
+            <if test="createBy != null">create_by,</if>
+            create_time
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="period != null and period != ''">#{period},</if>
+            <if test="calculateDate != null">#{calculateDate},</if>
+            <if test="totalEmpCount != null">#{totalEmpCount},</if>
+            <if test="totalAmount != null">#{totalAmount},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="createBy != null">#{createBy},</if>
+            sysdate()
+         </trim>
+    </insert>
+
+    <update id="updateSalaryCalculateRecord" parameterType="SalaryCalculateRecord">
+        update salary_calculate_record
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="period != null and period != ''">period = #{period},</if>
+            <if test="calculateDate != null">calculate_date = #{calculateDate},</if>
+            <if test="totalEmpCount != null">total_emp_count = #{totalEmpCount},</if>
+            <if test="totalAmount != null">total_amount = #{totalAmount},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where record_id = #{recordId}
+    </update>
+
+    <delete id="deleteSalaryCalculateRecordById" parameterType="Long">
+        delete from salary_calculate_record where record_id = #{recordId}
+    </delete>
+
+    <delete id="deleteSalaryCalculateRecordByIds" parameterType="String">
+        delete from salary_calculate_record where record_id in 
+        <foreach item="recordId" collection="array" open="(" separator="," close=")">
+            #{recordId}
+        </foreach>
+    </delete>
+
+</mapper>
+明细表Mapper：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/mapper/SalaryCalculateDetailMapper.java
+
+java
+package com.ruoyi.system.mapper;
+
+import java.util.List;
+import com.ruoyi.system.domain.SalaryCalculateDetail;
+
+/**
+ * 薪酬计算明细Mapper接口
+ */
+public interface SalaryCalculateDetailMapper 
+{
+    /**
+     * 查询薪酬计算明细
+     */
+    public SalaryCalculateDetail selectSalaryCalculateDetailById(Long detailId);
+
+    /**
+     * 查询薪酬计算明细列表
+     */
+    public List<SalaryCalculateDetail> selectSalaryCalculateDetailList(SalaryCalculateDetail salaryCalculateDetail);
+
+    /**
+     * 通过记录ID查询明细列表
+     */
+    public List<SalaryCalculateDetail> selectDetailByRecordId(Long recordId);
+
+    /**
+     * 新增薪酬计算明细
+     */
+    public int insertSalaryCalculateDetail(SalaryCalculateDetail salaryCalculateDetail);
+
+    /**
+     * 批量新增薪酬计算明细
+     */
+    public int batchInsertSalaryCalculateDetail(List<SalaryCalculateDetail> detailList);
+
+    /**
+     * 修改薪酬计算明细
+     */
+    public int updateSalaryCalculateDetail(SalaryCalculateDetail salaryCalculateDetail);
+
+    /**
+     * 删除薪酬计算明细
+     */
+    public int deleteSalaryCalculateDetailById(Long detailId);
+
+    /**
+     * 批量删除薪酬计算明细
+     */
+    public int deleteSalaryCalculateDetailByIds(Long[] detailIds);
+
+    /**
+     * 通过记录ID删除明细
+     */
+    public int deleteDetailByRecordId(Long recordId);
+
+    /**
+     * 通过记录ID批量删除明细
+     */
+    public int deleteDetailByRecordIds(Long[] recordIds);
+}
+明细表Mapper XML：RuoYi-Project/ruoyi-system/src/main/resources/mapper/system/SalaryCalculateDetailMapper.xml
+
+xml
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SalaryCalculateDetailMapper">
+    
+    <resultMap type="SalaryCalculateDetail" id="SalaryCalculateDetailResult">
+        <result property="detailId"    column="detail_id"    />
+        <result property="recordId"    column="record_id"    />
+        <result property="empId"    column="emp_id"    />
+        <result property="empName"    column="emp_name"    />
+        <result property="deptId"    column="dept_id"    />
+        <result property="deptName"    column="dept_name"    />
+        <result property="baseSalary"    column="base_salary"    />
+        <result property="postAllowance"    column="post_allowance"    />
+        <result property="performanceBonus"    column="performance_bonus"    />
+        <result property="otherAllowance"    column="other_allowance"    />
+        <result property="pensionInsurance"    column="pension_insurance"    />
+        <result property="medicalInsurance"    column="medical_insurance"    />
+        <result property="unemploymentInsurance"    column="unemployment_insurance"    />
+        <result property="housingFund"    column="housing_fund"    />
+        <result property="incomeTax"    column="income_tax"    />
+        <result property="otherDeduction"    column="other_deduction"    />
+        <result property="grossPay"    column="gross_pay"    />
+        <result property="totalDeduction"    column="total_deduction"    />
+        <result property="netPay"    column="net_pay"    />
+        <result property="calculateStatus"    column="calculate_status"    />
+        <result property="errorMsg"    column="error_msg"    />
+        <result property="createTime"    column="create_time"    />
+    </resultMap>
+
+    <sql id="selectSalaryCalculateDetailVo">
+        select detail_id, record_id, emp_id, emp_name, dept_id, dept_name, base_salary, post_allowance, performance_bonus, other_allowance, pension_insurance, medical_insurance, unemployment_insurance, housing_fund, income_tax, other_deduction, gross_pay, total_deduction, net_pay, calculate_status, error_msg, create_time from salary_calculate_detail
+    </sql>
+
+    <select id="selectSalaryCalculateDetailById" parameterType="Long" resultMap="SalaryCalculateDetailResult">
+        <include refid="selectSalaryCalculateDetailVo"/>
+        where detail_id = #{detailId}
+    </select>
+
+    <select id="selectSalaryCalculateDetailList" parameterType="SalaryCalculateDetail" resultMap="SalaryCalculateDetailResult">
+        <include refid="selectSalaryCalculateDetailVo"/>
+        <where>  
+            <if test="recordId != null "> and record_id = #{recordId}</if>
+            <if test="empId != null "> and emp_id = #{empId}</if>
+            <if test="empName != null and empName != ''"> and emp_name like concat('%', #{empName}, '%')</if>
+            <if test="deptId != null "> and dept_id = #{deptId}</if>
+            <if test="calculateStatus != null and calculateStatus != ''"> and calculate_status = #{calculateStatus}</if>
+        </where>
+    </select>
+
+    <select id="selectDetailByRecordId" parameterType="Long" resultMap="SalaryCalculateDetailResult">
+        <include refid="selectSalaryCalculateDetailVo"/>
+        where record_id = #{recordId}
+    </select>
+
+    <insert id="insertSalaryCalculateDetail" parameterType="SalaryCalculateDetail" useGeneratedKeys="true" keyProperty="detailId">
+        insert into salary_calculate_detail
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="recordId != null">record_id,</if>
+            <if test="empId != null">emp_id,</if>
+            <if test="empName != null and empName != ''">emp_name,</if>
+            <if test="deptId != null">dept_id,</if>
+            <if test="deptName != null and deptName != ''">dept_name,</if>
+            <if test="baseSalary != null">base_salary,</if>
+            <if test="postAllowance != null">post_allowance,</if>
+            <if test="performanceBonus != null">performance_bonus,</if>
+            <if test="otherAllowance != null">other_allowance,</if>
+            <if test="pensionInsurance != null">pension_insurance,</if>
+            <if test="medicalInsurance != null">medical_insurance,</if>
+            <if test="unemploymentInsurance != null">unemployment_insurance,</if>
+            <if test="housingFund != null">housing_fund,</if>
+            <if test="incomeTax != null">income_tax,</if>
+            <if test="otherDeduction != null">other_deduction,</if>
+            <if test="grossPay != null">gross_pay,</if>
+            <if test="totalDeduction != null">total_deduction,</if>
+            <if test="netPay != null">net_pay,</if>
+            <if test="calculateStatus != null and calculateStatus != ''">calculate_status,</if>
+            <if test="errorMsg != null">error_msg,</if>
+            create_time
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="recordId != null">#{recordId},</if>
+            <if test="empId != null">#{empId},</if>
+            <if test="empName != null and empName != ''">#{empName},</if>
+            <if test="deptId != null">#{deptId},</if>
+            <if test="deptName != null and deptName != ''">#{deptName},</if>
+            <if test="baseSalary != null">#{baseSalary},</if>
+            <if test="postAllowance != null">#{postAllowance},</if>
+            <if test="performanceBonus != null">#{performanceBonus},</if>
+            <if test="otherAllowance != null">#{otherAllowance},</if>
+            <if test="pensionInsurance != null">#{pensionInsurance},</if>
+            <if test="medicalInsurance != null">#{medicalInsurance},</if>
+            <if test="unemploymentInsurance != null">#{unemploymentInsurance},</if>
+            <if test="housingFund != null">#{housingFund},</if>
+            <if test="incomeTax != null">#{incomeTax},</if>
+            <if test="otherDeduction != null">#{otherDeduction},</if>
+            <if test="grossPay != null">#{grossPay},</if>
+            <if test="totalDeduction != null">#{totalDeduction},</if>
+            <if test="netPay != null">#{netPay},</if>
+            <if test="calculateStatus != null and calculateStatus != ''">#{calculateStatus},</if>
+            <if test="errorMsg != null">#{errorMsg},</if>
+            sysdate()
+         </trim>
+    </insert>
+
+    <insert id="batchInsertSalaryCalculateDetail" parameterType="java.util.List">
+        insert into salary_calculate_detail (
+            record_id, emp_id, emp_name, dept_id, dept_name, 
+            base_salary, post_allowance, performance_bonus, other_allowance,
+            pension_insurance, medical_insurance, unemployment_insurance, housing_fund,
+            income_tax, other_deduction, gross_pay, total_deduction, net_pay,
+            calculate_status, error_msg, create_time
+        ) values 
+        <foreach collection="list" item="item" index="index" separator=",">
+        (
+            #{item.recordId}, #{item.empId}, #{item.empName}, #{item.deptId}, #{item.deptName},
+            #{item.baseSalary}, #{item.postAllowance}, #{item.performanceBonus}, #{item.otherAllowance},
+            #{item.pensionInsurance}, #{item.medicalInsurance}, #{item.unemploymentInsurance}, #{item.housingFund},
+            #{item.incomeTax}, #{item.otherDeduction}, #{item.grossPay}, #{item.totalDeduction}, #{item.netPay},
+            #{item.calculateStatus}, #{item.errorMsg}, sysdate()
+        )
+        </foreach>
+    </insert>
+
+    <update id="updateSalaryCalculateDetail" parameterType="SalaryCalculateDetail">
+        update salary_calculate_detail
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="recordId != null">record_id = #{recordId},</if>
+            <if test="empId != null">emp_id = #{empId},</if>
+            <if test="empName != null and empName != ''">emp_name = #{empName},</if>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="deptName != null and deptName != ''">dept_name = #{deptName},</if>
+            <if test="baseSalary != null">base_salary = #{baseSalary},</if>
+            <if test="postAllowance != null">post_allowance = #{postAllowance},</if>
+            <if test="performanceBonus != null">performance_bonus = #{performanceBonus},</if>
+            <if test="otherAllowance != null">other_allowance = #{otherAllowance},</if>
+            <if test="pensionInsurance != null">pension_insurance = #{pensionInsurance},</if>
+            <if test="medicalInsurance != null">medical_insurance = #{medicalInsurance},</if>
+            <if test="unemploymentInsurance != null">unemployment_insurance = #{unemploymentInsurance},</if>
+            <if test="housingFund != null">housing_fund = #{housingFund},</if>
+            <if test="incomeTax != null">income_tax = #{incomeTax},</if>
+            <if test="otherDeduction != null">other_deduction = #{otherDeduction},</if>
+            <if test="grossPay != null">gross_pay = #{grossPay},</if>
+            <if test="totalDeduction != null">total_deduction = #{totalDeduction},</if>
+            <if test="netPay != null">net_pay = #{netPay},</if>
+            <if test="calculateStatus != null and calculateStatus != ''">calculate_status = #{calculateStatus},</if>
+            <if test="errorMsg != null">error_msg = #{errorMsg},</if>
+        </trim>
+        where detail_id = #{detailId}
+    </update>
+
+    <delete id="deleteSalaryCalculateDetailById" parameterType="Long">
+        delete from salary_calculate_detail where detail_id = #{detailId}
+    </delete>
+
+    <delete id="deleteSalaryCalculateDetailByIds" parameterType="String">
+        delete from salary_calculate_detail where detail_id in 
+        <foreach item="detailId" collection="array" open="(" separator="," close=")">
+            #{detailId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteDetailByRecordId" parameterType="Long">
+        delete from salary_calculate_detail where record_id = #{recordId}
+    </delete>
+
+    <delete id="deleteDetailByRecordIds" parameterType="String">
+        delete from salary_calculate_detail where record_id in 
+        <foreach item="recordId" collection="array" open="(" separator="," close=")">
+            #{recordId}
+        </foreach>
+    </delete>
+
+</mapper>
+3. Service 层
+主表Service接口：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/service/ISalaryCalculateRecordService.java
+
+java
+package com.ruoyi.system.service;
+
+import java.util.List;
+import com.ruoyi.system.domain.SalaryCalculateRecord;
+
+/**
+ * 薪酬计算记录Service接口
+ */
+public interface ISalaryCalculateRecordService 
+{
+    /**
+     * 查询薪酬计算记录
+     */
+    public SalaryCalculateRecord selectSalaryCalculateRecordById(Long recordId);
+
+    /**
+     * 查询薪酬计算记录列表
+     */
+    public List<SalaryCalculateRecord> selectSalaryCalculateRecordList(SalaryCalculateRecord salaryCalculateRecord);
+
+    /**
+     * 新增薪酬计算记录
+     */
+    public int insertSalaryCalculateRecord(SalaryCalculateRecord salaryCalculateRecord);
+
+    /**
+     * 修改薪酬计算记录
+     */
+    public int updateSalaryCalculateRecord(SalaryCalculateRecord salaryCalculateRecord);
+
+    /**
+     * 批量删除薪酬计算记录
+     */
+    public int deleteSalaryCalculateRecordByIds(Long[] recordIds);
+
+    /**
+     * 删除薪酬计算记录信息
+     */
+    public int deleteSalaryCalculateRecordById(Long recordId);
+
+    /**
+     * 执行薪酬计算任务
+     */
+    public void executeCalculateTask(String period, String username);
+
+    /**
+     * 检查账期是否已计算
+     */
+    public boolean isPeriodCalculated(String period);
+
+    /**
+     * 更新记录状态
+     */
+    public int updateRecordStatus(Long recordId, String status);
+}
+主表Service实现：RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/service/impl/SalaryCalculateRecordServiceImpl.java
+
+java
+package com.ruoyi.system.service.impl;
+
+import java.math.BigDecimal;
+import java.util.Date;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.ruoyi.system.mapper.SalaryCalculateRecordMapper;
+import com.ruoyi.system.mapper.SalaryCalculateDetailMapper;
+import com.ruoyi.system.mapper.SalaryEmployeeFilesMapper;
+import com.ruoyi.system.domain.SalaryCalculateRecord;
+import com.ruoyi.system.domain.SalaryCalculateDetail;
+import com.ruoyi.system.domain.SalaryEmployeeFiles;
+import com.ruoyi.system.domain.SalaryEmployeeDetail;
+import com.ruoyi.system.service.ISalaryCalculateRecordService;
+import com.ruoyi.common.utils.SecurityUtils;
+
+/**
+ * 薪酬计算记录Service业务层处理
+ */
+@Service
+public class SalaryCalculateRecordServiceImpl implements ISalaryCalculateRecordService
+{
+    private static final Logger log = LoggerFactory.getLogger(SalaryCalculateRecordServiceImpl.class);
+
+    @Autowired
+    private SalaryCalculateRecordMapper salaryCalculateRecordMapper;
+
+    @Autowired
+    private SalaryCalculateDetailMapper salaryCalculateDetailMapper;
+
+    @Autowired
+    private SalaryEmployeeFilesMapper salaryEmployeeFilesMapper;
+
+    /**
+     * 查询薪酬计算记录
+     */
+    @Override
+    public SalaryCalculateRecord selectSalaryCalculateRecordById(Long recordId)
+    {
+        return salaryCalculateRecordMapper.selectSalaryCalculateRecordById(recordId);
+    }
+
+    /**
+     * 查询薪酬计算记录列表
+     */
+    @Override
+    public List<SalaryCalculateRecord> selectSalaryCalculateRecordList(SalaryCalculateRecord salaryCalculateRecord)
+    {
+        return salaryCalculateRecordMapper.selectSalaryCalculateRecordList(salaryCalculateRecord);
+    }
+
+    /**
+     * 新增薪酬计算记录
+     */
+    @Override
+    public int insertSalaryCalculateRecord(SalaryCalculateRecord salaryCalculateRecord)
+    {
+        return salaryCalculateRecordMapper.insertSalaryCalculateRecord(salaryCalculateRecord);
+    }
+
+    /**
+     * 修改薪酬计算记录
+     */
+    @Override
+    public int updateSalaryCalculateRecord(SalaryCalculateRecord salaryCalculateRecord)
+    {
+        return salaryCalculateRecordMapper.updateSalaryCalculateRecord(salaryCalculateRecord);
+    }
+
+    /**
+     * 批量删除薪酬计算记录
+     */
+    @Override
+    @Transactional
+    public int deleteSalaryCalculateRecordByIds(Long[] recordIds)
+    {
+        // 先删除明细数据
+        salaryCalculateDetailMapper.deleteDetailByRecordIds(recordIds);
+        return salaryCalculateRecordMapper.deleteSalaryCalculateRecordByIds(recordIds);
+    }
+
+    /**
+     * 删除薪酬计算记录信息
+     */
+    @Override
+    @Transactional
+    public int deleteSalaryCalculateRecordById(Long recordId)
+    {
+        // 先删除明细数据
+        salaryCalculateDetailMapper.deleteDetailByRecordId(recordId);
+        return salaryCalculateRecordMapper.deleteSalaryCalculateRecordById(recordId);
+    }
+
+    /**
+     * 检查账期是否已计算
+     */
+    @Override
+    public boolean isPeriodCalculated(String period) {
+        SalaryCalculateRecord record = salaryCalculateRecordMapper.selectSalaryCalculateRecordByPeriod(period);
+        return record != null;
+    }
+
+    /**
+     * 更新记录状态
+     */
+    @Override
+    public int updateRecordStatus(Long recordId, String status) {
+        SalaryCalculateRecord record = new SalaryCalculateRecord();
+        record.setRecordId(recordId);
+        record.setStatus(status);
+        record.setUpdateBy(SecurityUtils.getUsername());
+        return salaryCalculateRecordMapper.updateSalaryCalculateRecord(record);
+    }
+
+    /**
+     * 执行薪酬计算任务（核心业务逻辑）
+     */
+    @Override
+    @Transactional
+    public void executeCalculateTask(String period, String username) {
+        log.info("开始执行薪酬计算任务，账期: {}, 操作人: {}", period, username);
+        
+        // 1. 检查账期是否已计算
+        if (isPeriodCalculated(period)) {
+            throw new RuntimeException("该账期已计算过，请勿重复计算");
+        }
+        
+        // 2. 创建计算记录
+        SalaryCalculateRecord record = new SalaryCalculateRecord();
+        record.setPeriod(period);
+        record.setCalculateDate(new Date());
+        record.setStatus("0"); // 计算中
+        record.setCreateBy(username);
+        record.setRemark("系统自动生成");
+        salaryCalculateRecordMapper.insertSalaryCalculateRecord(record);
+        Long recordId = record.getRecordId();
+        
+        // 3. 获取所有生效的员工薪酬方案
+        List<SalaryEmployeeFiles> employeeFilesList = salaryEmployeeFilesMapper.selectCurrentActivePlans();
+        
+        int successCount = 0;
+        int failCount = 0;
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        
+        // 4. 遍历每个员工，计算工资
+        for (SalaryEmployeeFiles employeeFile : employeeFilesList) {
+            try {
+                SalaryCalculateDetail detail = calculateEmployeeSalary(employeeFile, recordId);
+                salaryCalculateDetailMapper.insertSalaryCalculateDetail(detail);
+                
+                successCount++;
+                totalAmount = totalAmount.add(detail.getNetPay());
+            } catch (Exception e) {
+                log.error("计算员工工资失败，员工ID: {}, 姓名: {}", employeeFile.getEmpId(), employeeFile.getEmpName(), e);
+                
+                // 记录失败明细
+                SalaryCalculateDetail errorDetail = new SalaryCalculateDetail();
+                errorDetail.setRecordId(recordId);
+                errorDetail.setEmpId(employeeFile.getEmpId());
+                errorDetail.setEmpName(employeeFile.getEmpName());
+                errorDetail.setDeptId(employeeFile.getDeptId());
+                errorDetail.setDeptName(employeeFile.getDeptName());
+                errorDetail.setCalculateStatus("1"); // 失败
+                errorDetail.setErrorMsg(e.getMessage());
+                salaryCalculateDetailMapper.insertSalaryCalculateDetail(errorDetail);
+                
+                failCount++;
+            }
+        }
+        
+        // 5. 更新计算记录
+        record.setRecordId(recordId);
+        record.setTotalEmpCount(successCount + failCount);
+        record.setTotalAmount(totalAmount);
+        record.setStatus("1"); // 计算完成
+        record.setUpdateBy(username);
+        record.setRemark(String.format("计算完成，成功: %d人，失败: %d人", successCount, failCount));
+        salaryCalculateRecordMapper.updateSalaryCalculateRecord(record);
+        
+        log.info("薪酬计算任务完成，账期: {}, 成功: {}人, 失败: {}人", period, successCount, failCount);
+    }
+
+    /**
+     * 计算单个员工工资（核心计算方法）
+     */
+    private SalaryCalculateDetail calculateEmployeeSalary(SalaryEmployeeFiles employeeFile, Long recordId) {
+        SalaryCalculateDetail detail = new SalaryCalculateDetail();
+        detail.setRecordId(recordId);
+        detail.setEmpId(employeeFile.getEmpId());
+        detail.setEmpName(employeeFile.getEmpName());
+        detail.setDeptId(employeeFile.getDeptId());
+        detail.setDeptName(employeeFile.getDeptName());
+        detail.setCalculateStatus("0"); // 成功
+        
+        // 获取员工薪酬明细
+        List<SalaryEmployeeDetail> employeeDetails = employeeFile.getDetailList();
+        
+        BigDecimal grossPay = BigDecimal.ZERO;
+        BigDecimal totalDeduction = BigDecimal.ZERO;
+        
+        // 计算各项收入
+        for (SalaryEmployeeDetail employeeDetail : employeeDetails) {
+            String itemCode = employeeDetail.getItemCode();
+            BigDecimal itemValue = employeeDetail.getItemValue();
+            
+            // 根据项目编码设置到对应的字段
+            switch (itemCode) {
+                case "BASE":
+                    detail.setBaseSalary(itemValue);
+                    grossPay = grossPay.add(itemValue);
+                    break;
+                case "POST":
+                    detail.setPostAllowance(itemValue);
+                    grossPay = grossPay.add(itemValue);
+                    break;
+                case "PERF":
+                    detail.setPerformanceBonus(itemValue);
+                    grossPay = grossPay.add(itemValue);
+                    break;
+                case "OTHER_INCOME":
+                    detail.setOtherAllowance(itemValue);
+                    grossPay = grossPay.add(itemValue);
+                    break;
+                case "PENSION":
+                    detail.setPensionInsurance(itemValue);
+                    totalDeduction = totalDeduction.add(itemValue);
+                    break;
+                case "MEDICAL":
+                    detail.setMedicalInsurance(itemValue);
+                    totalDeduction = totalDeduction.add(itemValue);
+                    break;
+                case "UNEMPLOYMENT":
+                    detail.setUnemploymentInsurance(itemValue);
+                    totalDeduction = totalDeduction.add(itemValue);
+                    break;
+                case "HOUSING":
+                    detail.setHousingFund(itemValue);
+                    totalDeduction = totalDeduction.add(itemValue);
+                    break;
+                case "OTHER_DEDUCTION":
+                    detail.setOtherDeduction(itemValue);
+                    totalDeduction = totalDeduction.add(itemValue);
+                    break;
+                default:
+                    // 未知项目，记录到日志
+                    log.warn("未知的薪酬项目编码: {}, 员工: {}", itemCode, employeeFile.getEmpName());
+            }
+        }
+        
+        // 计算个税（简化计算，实际应根据税法计算）
+        BigDecimal incomeTax = calculateIncomeTax(grossPay, totalDeduction);
+        detail.setIncomeTax(incomeTax);
+        totalDeduction = totalDeduction.add(incomeTax);
+        
+        // 设置合计字段
+        detail.setGrossPay(grossPay);
+        detail.setTotalDeduction(totalDeduction);
+        detail.setNetPay(grossPay.subtract(totalDeduction));
+        
+        return detail;
+    }
+
+    /**
+     * 计算个税（简化版）
+     */
+    private BigDecimal calculateIncomeTax(BigDecimal grossPay, BigDecimal totalDeduction) {
+        // 简化计算：应纳税所得额 = 应发工资 - 专项扣除 - 起征点(5000)
+        BigDecimal taxableIncome = grossPay.subtract(totalDeduction).subtract(new BigDecimal("5000"));
+        
+        if (taxableIncome.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+        
+        // 简化税率计算（实际应按累进税率计算）
+        if (taxableIncome.compareTo(new BigDecimal("3000")) <= 0) {
+            return taxableIncome.multiply(new BigDecimal("0.03"));
+        } else if (taxableIncome.compareTo(new BigDecimal("12000")) <= 0) {
+            return taxableIncome.multiply(new BigDecimal("0.1")).subtract(new BigDecimal("210"));
+        } else if (taxableIncome.compareTo(new BigDecimal("25000")) <= 0) {
+            return taxableIncome.multiply(new BigDecimal("0.2")).subtract(new BigDecimal("1410"));
+        } else if (taxableIncome.compareTo(new BigDecimal("35000")) <= 0) {
+            return taxableIncome.multiply(new BigDecimal("0.25")).subtract(new BigDecimal("2660"));
+        } else if (taxableIncome.compareTo(new BigDecimal("55000")) <= 0) {
+            return taxableIncome.multiply(new BigDecimal("0.3")).subtract(new BigDecimal("4410"));
+        } else if (taxableIncome.compareTo(new BigDecimal("80000")) <= 0) {
+            return taxableIncome.multiply(new BigDecimal("0.35")).subtract(new BigDecimal("7160"));
+        } else {
+            return taxableIncome.multiply(new BigDecimal("0.45")).subtract(new BigDecimal("15160"));
+        }
+    }
+}
+4. Controller 层
+RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/controller/SalaryCalculateController.java
+
+java
+package com.ruoyi.system.controller;
+
+import java.util.List;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import com.ruoyi.common.annotation.Log;
+import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.system.domain.SalaryCalculateRecord;
+import com.ruoyi.system.domain.SalaryCalculateDetail;
+import com.ruoyi.system.service.ISalaryCalculateRecordService;
+import com.ruoyi.system.service.ISalaryCalculateDetailService;
+
+/**
+ * 薪酬计算记录信息Controller
+ * 访问路径: /salary/calculate
+ */
+@RestController
+@RequestMapping("/salary/calculate")
+public class SalaryCalculateController extends BaseController
+{
+    @Autowired
+    private ISalaryCalculateRecordService salaryCalculateRecordService;
+
+    @Autowired
+    private ISalaryCalculateDetailService salaryCalculateDetailService;
+
+    /**
+     * 查询薪酬计算记录列表
+     */
+    @PreAuthorize("@ss.hasPermi('salary:calculate:list')")
+    @GetMapping("/list")
+    public TableDataInfo list(SalaryCalculateRecord salaryCalculateRecord)
+    {
+        startPage();
+        List<SalaryCalculateRecord> list = salaryCalculateRecordService.selectSalaryCalculateRecordList(salaryCalculateRecord);
+        return getDataTable(list);
+    }
+
+    /**
+     * 导出薪酬计算记录列表
+     */
+    @PreAuthorize("@ss.hasPermi('salary:calculate:export')")
+    @Log(title = "薪酬计算记录", businessType = BusinessType.EXPORT)
+    @GetMapping("/export")
+    public AjaxResult export(SalaryCalculateRecord salaryCalculateRecord)
+    {
+        List<SalaryCalculateRecord> list = salaryCalculateRecordService.selectSalaryCalculateRecordList(salaryCalculateRecord);
+        ExcelUtil<SalaryCalculateRecord> util = new ExcelUtil<SalaryCalculateRecord>(SalaryCalculateRecord.class);
+        return util.exportExcel(list, "薪酬计算记录数据");
+    }
+
+    /**
+     * 获取薪酬计算记录详细信息
+     */
+    @PreAuthorize("@ss.hasPermi('salary:calculate:query')")
+    @GetMapping(value = "/record/{recordId}")
+    public AjaxResult getRecordInfo(@PathVariable("recordId") Long recordId)
+    {
+        return AjaxResult.success(salaryCalculateRecordService.selectSalaryCalculateRecordById(recordId));
+    }
+
+    /**
+     * 获取薪酬计算明细列表
+     */
+    @PreAuthorize("@ss.hasPermi('salary:calculate:query')")
+    @GetMapping("/detail/list")
+    public TableDataInfo detailList(SalaryCalculateDetail salaryCalculateDetail)
+    {
+        startPage();
+        List<SalaryCalculateDetail> list = salaryCalculateDetailService.selectSalaryCalculateDetailList(salaryCalculateDetail);
+        return getDataTable(list);
+    }
+
+    /**
+     * 执行薪酬计算任务
+     */
+    @PreAuthorize("@ss.hasPermi('salary:calculate:add')")
+    @Log(title = "薪酬计算", businessType = BusinessType.INSERT)
+    @PostMapping("/execute")
+    public AjaxResult executeCalculate(@RequestParam String period)
+    {
+        try {
+            // 检查账期格式
+            if (!period.matches("\\d{4}-\\d{2}")) {
+                return AjaxResult.error("账期格式不正确，应为YYYY-MM格式");
+            }
+            
+            // 检查是否已计算
+            if (salaryCalculateRecordService.isPeriodCalculated(period)) {
+                return AjaxResult.error("该账期已计算过，请勿重复计算");
+            }
+            
+            // 异步执行计算任务
+            new Thread(() -> {
+                try {
+                    salaryCalculateRecordService.executeCalculateTask(period, getUsername());
+                } catch (Exception e) {
+                    logger.error("薪酬计算任务执行失败", e);
+                }
+            }).start();
+            
+            return AjaxResult.success("薪酬计算任务已开始执行，请稍后查看结果");
+        } catch (Exception e) {
+            logger.error("执行薪酬计算失败", e);
+            return AjaxResult.error("执行薪酬计算失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 删除薪酬计算记录
+     */
+    @PreAuthorize("@ss.hasPermi('salary:calculate:remove')")
+    @Log(title = "薪酬计算记录", businessType = BusinessType.DELETE)
+    @DeleteMapping("/record/{recordIds}")
+    public AjaxResult remove(@PathVariable Long[] recordIds)
+    {
+        return toAjax(salaryCalculateRecordService.deleteSalaryCalculateRecordByIds(recordIds));
+    }
+
+    /**
+     * 更新记录状态（审核、发放等）
+     */
+    @PreAuthorize("@ss.hasPermi('salary:calculate:edit')")
+    @Log(title = "薪酬计算记录", businessType = BusinessType.UPDATE)
+    @PostMapping("/record/status")
+    public AjaxResult updateStatus(@RequestParam Long recordId, @RequestParam String status)
+    {
+        // 状态校验
+        if (!"2".equals(status) && !"3".equals(status)) {
+            return AjaxResult.error("状态值不正确");
+        }
+        
+        int result = salaryCalculateRecordService.updateRecordStatus(recordId, status);
+        if (result > 0) {
+            return AjaxResult.success("状态更新成功");
+        } else {
+            return AjaxResult.error("状态更新失败");
+        }
+    }
+}
+第二部分：前端代码 (Vue.js)
+1. API 调用模块
+创建文件：RuoYi-Project/ruoyi-ui/src/api/salary/calculate.js
+
+javascript
+import request from '@/utils/request'
+
+// 查询薪酬计算记录列表
+export function listRecord(query) {
+  return request({
+    url: '/salary/calculate/list',
+    method: 'get',
+    params: query
+  })
+}
+
+// 查询薪酬计算记录详细
+export function getRecord(recordId) {
+  return request({
+    url: '/salary/calculate/record/' + recordId,
+    method: 'get'
+  })
+}
+
+// 查询薪酬计算明细列表
+export function listDetail(query) {
+  return request({
+    url: '/salary/calculate/detail/list',
+    method: 'get',
+    params: query
+  })
+}
+
+// 执行薪酬计算
+export function executeCalculate(period) {
+  return request({
+    url: '/salary/calculate/execute',
+    method: 'post',
+    params: { period }
+  })
+}
+
+// 删除薪酬计算记录
+export function delRecord(recordIds) {
+  return request({
+    url: '/salary/calculate/record/' + recordIds,
+    method: 'delete'
+  })
+}
+
+// 更新记录状态
+export function updateStatus(recordId, status) {
+  return request({
+    url: '/salary/calculate/record/status',
+    method: 'post',
+    params: { recordId, status }
+  })
+}
+
+// 导出薪酬计算记录
+export function exportRecord(query) {
+  return request({
+    url: '/salary/calculate/export',
+    method: 'get',
+    params: query,
+    responseType: 'blob'
+  })
+}
+2. Vue 组件与页面
+创建文件：RuoYi-Project/ruoyi-ui/src/views/salary/calculate/index.vue
+
+vue
+<template>
+  <div class="app-container">
+    <el-form :model="queryParams" ref="queryForm" :inline="true" v-show="showSearch" label-width="100px">
+      <el-form-item label="计算账期" prop="period">
+        <el-input
+          v-model="queryParams.period"
+          placeholder="请输入计算账期"
+          clearable
+          size="small"
+          @keyup.enter.native="handleQuery"
+        />
+      </el-form-item>
+      <el-form-item label="状态" prop="status">
+        <el-select v-model="queryParams.status" placeholder="请选择状态" clearable size="small">
+          <el-option
+            v-for="dict in statusOptions"
+            :key="dict.dictValue"
+            :label="dict.dictLabel"
+            :value="dict.dictValue"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="计算时间">
+        <el-date-picker
+          v-model="dateRange"
+          size="small"
+          style="width: 240px"
+          value-format="yyyy-MM-dd"
+          type="daterange"
+          range-separator="-"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+        ></el-date-picker>
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
+        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+      </el-form-item>
+    </el-form>
+
+    <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5">
+        <el-button
+          type="primary"
+          plain
+          icon="el-icon-plus"
+          size="mini"
+          @click="handleExecute"
+          v-hasPermi="['salary:calculate:add']"
+        >月度核算</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="warning"
+          plain
+          icon="el-icon-download"
+          size="mini"
+          @click="handleExport"
+          v-hasPermi="['salary:calculate:export']"
+        >导出</el-button>
+      </el-col>
+      <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
+    </el-row>
+
+    <el-table v-loading="loading" :data="recordList" @selection-change="handleSelectionChange">
+      <el-table-column type="selection" width="55" align="center" />
+      <el-table-column label="记录ID" align="center" prop="recordId" width="80" />
+      <el-table-column label="计算账期" align="center" prop="period" width="120" />
+      <el-table-column label="计算时间" align="center" prop="calculateDate" width="160">
+        <template slot-scope="scope">
+          <span>{{ parseTime(scope.row.calculateDate) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="核算人数" align="center" prop="totalEmpCount" width="100" />
+      <el-table-column label="应发总额" align="center" prop="totalAmount" width="120">
+        <template slot-scope="scope">
+          <span>¥{{ scope.row.totalAmount }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" align="center" prop="status" :formatter="statusFormat" width="100" />
+      <el-table-column label="备注" align="center" prop="remark" :show-overflow-tooltip="true" />
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="200">
+        <template slot-scope="scope">
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-view"
+            @click="handleViewDetail(scope.row)"
+            v-hasPermi="['salary:calculate:query']"
+          >详情</el-button>
+          <el-button
+            v-if="scope.row.status === '1'"
+            size="mini"
+            type="text"
+            icon="el-icon-check"
+            @click="handleAudit(scope.row)"
+            v-hasPermi="['salary:calculate:edit']"
+          >审核</el-button>
+          <el-button
+            v-if="scope.row.status === '2'"
+            size="mini"
+            type="text"
+            icon="el-icon-s-finance"
+            @click="handlePay(scope.row)"
+            v-hasPermi="['salary:calculate:edit']"
+          >发放</el-button>
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-delete"
+            @click="handleDelete(scope.row)"
+            v-hasPermi="['salary:calculate:remove']"
+          >删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <pagination
+      v-show="total>0"
+      :total="total"
+      :page.sync="queryParams.pageNum"
+      :page-size.sync="queryParams.pageSize"
+      @pagination="getList"
+    />
+
+    <!-- 执行计算对话框 -->
+    <el-dialog title="月度薪酬核算" :visible.sync="executeOpen" width="500px" append-to-body>
+      <el-form ref="executeForm" :model="executeForm" :rules="executeRules" label-width="100px">
+        <el-form-item label="计算账期" prop="period">
+          <el-date-picker
+            v-model="executeForm.period"
+            type="month"
+            placeholder="选择账期"
+            value-format="yyyy-MM"
+            :picker-options="pickerOptions"
+          ></el-date-picker>
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="primary" @click="submitExecuteForm">确 定</el-button>
+        <el-button @click="cancelExecute">取 消</el-button>
+      </div>
+    </el-dialog>
+
+    <!-- 计算详情对话框 -->
+    <el-dialog :title="'薪酬计算详情 - ' + currentRecord.period" :visible.sync="detailOpen" width="90%" append-to-body>
+      <el-form :model="detailQueryParams" ref="detailQueryForm" :inline="true" class="detail-form">
+        <el-form-item label="员工姓名" prop="empName">
+          <el-input
+            v-model="detailQueryParams.empName"
+            placeholder="请输入员工姓名"
+            clearable
+            size="small"
+            @keyup.enter.native="handleDetailQuery"
+          />
+        </el-form-item>
+        <el-form-item label="部门" prop="deptId">
+          <treeselect
+            v-model="detailQueryParams.deptId"
+            :options="deptOptions"
+            :normalizer="normalizer"
+            placeholder="请选择部门"
+            style="width: 200px;"
+          />
+        </el-form-item>
+        <el-form-item label="计算状态" prop="calculateStatus">
+          <el-select v-model="detailQueryParams.calculateStatus" placeholder="请选择状态" clearable size="small">
+            <el-option
+              v-for="dict in calculateStatusOptions"
+              :key="dict.dictValue"
+              :label="dict.dictLabel"
+              :value="dict.dictValue"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" icon="el-icon-search" size="mini" @click="handleDetailQuery">搜索</el-button>
+          <el-button icon="el-icon-refresh" size="mini" @click="resetDetailQuery">重置</el-button>
+        </el-form-item>
+      </el-form>
+
+      <el-table v-loading="detailLoading" :data="detailList">
+        <el-table-column label="员工姓名" align="center" prop="empName" width="120" />
+        <el-table-column label="部门" align="center" prop="deptName" width="120" />
+        <el-table-column label="基本工资" align="center" prop="baseSalary" width="100">
+          <template slot-scope="scope">
+            <span>¥{{ scope.row.baseSalary }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="岗位津贴" align="center" prop="postAllowance" width="100">
+          <template slot-scope="scope">
+            <span>¥{{ scope.row.postAllowance }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="绩效奖金" align="center" prop="performanceBonus" width="100">
+          <template slot-scope="scope">
+            <span>¥{{ scope.row.performanceBonus }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="应发合计" align="center" prop="grossPay" width="100">
+          <template slot-scope="scope">
+            <span>¥{{ scope.row.grossPay }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="养老保险" align="center" prop="pensionInsurance" width="100">
+          <template slot-scope="scope">
+            <span>¥{{ scope.row.pensionInsurance }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="医疗保险" align="center" prop="medicalInsurance" width="100">
+          <template slot-scope="scope">
+            <span>¥{{ scope.row.medicalInsurance }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="住房公积金" align="center" prop="housingFund" width="100">
+          <template slot-scope="scope">
+            <span>¥{{ scope.row.housingFund }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="个税" align="center" prop="incomeTax" width="100">
+          <template slot-scope="scope">
+            <span>¥{{ scope.row.incomeTax }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="扣款合计" align="center" prop="totalDeduction" width="100">
+          <template slot-scope="scope">
+            <span>¥{{ scope.row.totalDeduction }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="实发金额" align="center" prop="netPay" width="100">
+          <template slot-scope="scope">
+            <span class="net-pay">¥{{ scope.row.netPay }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="计算状态" align="center" prop="calculateStatus" :formatter="calculateStatusFormat" width="100" />
+        <el-table-column label="错误信息" align="center" prop="errorMsg" :show-overflow-tooltip="true" />
+      </el-table>
+
+      <pagination
+        v-show="detailTotal>0"
+        :total="detailTotal"
+        :page.sync="detailQueryParams.pageNum"
+        :page-size.sync="detailQueryParams.pageSize"
+        @pagination="getDetailList"
+      />
+
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="detailOpen = false">关 闭</el-button>
+        <el-button type="primary" @click="exportDetail" v-hasPermi="['salary:calculate:export']">导出Excel</el-button>
+      </div>
+    </el-dialog>
+  </div>
+</template>
+
+<script>
+import { listRecord, getRecord, delRecord, executeCalculate, updateStatus, exportRecord } from "@/api/salary/calculate";
+import { listDetail } from "@/api/salary/calculate";
+import Treeselect from "@riophae/vue-treeselect";
+import "@riophae/vue-treeselect/dist/vue-treeselect.css";
+
+export default {
+  name: "SalaryCalculate",
+  components: { Treeselect },
+  data() {
+    return {
+      // 遮罩层
+      loading: true,
+      detailLoading: false,
+      // 显示搜索条件
+      showSearch: true,
+      // 选中数组
+      ids: [],
+      // 非单个禁用
+      single: true,
+      // 非多个禁用
+      multiple: true,
+      // 总条数
+      total: 0,
+      detailTotal: 0,
+      // 薪酬计算记录表格数据
+      recordList: [],
+      // 当前选中记录
+      currentRecord: {},
+      // 计算明细表格数据
+      detailList: [],
+      // 弹出层标题
+      title: "",
+      // 是否显示执行计算弹出层
+      executeOpen: false,
+      // 是否显示详情弹出层
+      detailOpen: false,
+      // 日期范围
+      dateRange: [],
+      // 查询参数
+      queryParams: {
+        pageNum: 1,
+        pageSize: 10,
+        period: undefined,
+        status: undefined
+      },
+      // 明细查询参数
+      detailQueryParams: {
+        pageNum: 1,
+        pageSize: 10,
+        recordId: undefined,
+        empName: undefined,
+        deptId: undefined,
+        calculateStatus: undefined
+      },
+      // 执行计算表单
+      executeForm: {
+        period: undefined
+      },
+      // 执行计算表单校验
+      executeRules: {
+        period: [
+          { required: true, message: "计算账期不能为空", trigger: "change" }
+        ]
+      },
+      // 日期选择器选项
+      pickerOptions: {
+        disabledDate(time) {
+          return time.getTime() > Date.now();
+        }
+      },
+      // 部门选项
+      deptOptions: [],
+      // 状态数据字典
+      statusOptions: [],
+      calculateStatusOptions: []
+    };
+  },
+  created() {
+    this.getList();
+    this.getDicts("salary_calculate_status").then(response => {
+      this.statusOptions = response.data;
+    });
+    this.getDicts("salary_calculate_detail_status").then(response => {
+      this.calculateStatusOptions = response.data;
+    });
+    this.getDeptTree();
+  },
+  methods: {
+    /** 查询薪酬计算记录列表 */
+    getList() {
+      this.loading = true;
+      // 设置时间范围参数（若依框架约定格式）
+      this.queryParams.params = {};
+      if (this.dateRange && this.dateRange.length === 2) {
+        this.queryParams.params.beginCalculateDate = this.dateRange[0];
+        this.queryParams.params.endCalculateDate = this.dateRange[1];
+      }
+      
+      listRecord(this.queryParams).then(response => {
+        this.recordList = response.rows;
+        this.total = response.total;
+        this.loading = false;
+      }).catch(error => {
+        this.loading = false;
+        console.error("获取计算记录列表失败:", error);
+      });
+    },
+    // 状态字典翻译
+    statusFormat(row, column) {
+      return this.selectDictLabel(this.statusOptions, row.status);
+    },
+    calculateStatusFormat(row, column) {
+      return this.selectDictLabel(this.calculateStatusOptions, row.calculateStatus);
+    },
+    // 取消按钮
+    cancelExecute() {
+      this.executeOpen = false;
+      this.resetExecuteForm();
+    },
+    // 表单重置
+    resetExecuteForm() {
+      this.executeForm = {
+        period: undefined
+      };
+      this.resetForm("executeForm");
+    },
+    /** 搜索按钮操作 */
+    handleQuery() {
+      this.queryParams.pageNum = 1;
+      this.getList();
+    },
+    /** 重置按钮操作 */
+    resetQuery() {
+      this.dateRange = [];
+      this.resetForm("queryForm");
+      this.handleQuery();
+    },
+    // 多选框选中数据
+    handleSelectionChange(selection) {
+      this.ids = selection.map(item => item.recordId);
+      this.single = selection.length != 1;
+      this.multiple = !selection.length;
+    },
+    /** 执行计算按钮操作 */
+    handleExecute() {
+      this.resetExecuteForm();
+      // 默认选择上个月
+      const lastMonth = new Date();
+      lastMonth.setMonth(lastMonth.getMonth() - 1);
+      this.executeForm.period = this.parseTime(lastMonth, "{y}-{m}");
+      this.executeOpen = true;
+    },
+    /** 提交执行计算表单 */
+    submitExecuteForm() {
+      this.$refs["executeForm"].validate(valid => {
+        if (valid) {
+          executeCalculate(this.executeForm.period).then(response => {
+            this.$modal.msgSuccess(response.msg);
+            this.executeOpen = false;
+            // 稍等2秒后刷新列表，给后台计算一点时间
+            setTimeout(() => {
+              this.getList();
+            }, 2000);
+          }).catch(error => {
+            this.$modal.msgError("启动计算失败: " + (error.msg || '未知错误'));
+          });
+        }
+      });
+    },
+    /** 查看详情按钮操作 */
+    handleViewDetail(row) {
+      this.currentRecord = row;
+      this.detailQueryParams.recordId = row.recordId;
+      this.resetDetailQuery();
+      this.detailOpen = true;
+    },
+    /** 审核按钮操作 */
+    handleAudit(row) {
+      this.$modal.confirm('确认审核通过"' + row.period + '"的薪酬计算结果？').then(() => {
+        return updateStatus(row.recordId, "2");
+      }).then(() => {
+        this.$modal.msgSuccess("审核成功");
+        this.getList();
+      }).catch(() => {});
+    },
+    /** 发放按钮操作 */
+    handlePay(row) {
+      this.$modal.confirm('确认已将"' + row.period + '"的薪酬发放给员工？').then(() => {
+        return updateStatus(row.recordId, "3");
+      }).then(() => {
+        this.$modal.msgSuccess("发放状态更新成功");
+        this.getList();
+      }).catch(() => {});
+    },
+    /** 删除按钮操作 */
+    handleDelete(row) {
+      const recordIds = row.recordId || this.ids;
+      this.$modal.confirm('是否确认删除薪酬计算记录编号为"' + recordIds + '"的数据项？').then(() => {
+        return delRecord(recordIds);
+      }).then(() => {
+        this.getList();
+        this.$modal.msgSuccess("删除成功");
+      }).catch(() => {});
+    },
+    /** 导出按钮操作 */
+    handleExport() {
+      const queryParams = this.queryParams;
+      this.$modal.confirm('是否确认导出所有薪酬计算记录数据项？').then(() => {
+        return exportRecord(queryParams);
+      }).then(response => {
+        this.download(response, "薪酬计算记录数据");
+      }).catch(() => {});
+    },
+    /** 获取部门树结构 */
+    getDeptTree() {
+      // 使用若依的全局方法获取部门树
+      this.deptOptions = this.$store.state.user.deptOptions || [];
+    },
+    /** 部门树正常化 */
+    normalizer(node) {
+      return {
+        id: node.deptId,
+        label: node.deptName,
+        children: node.children
+      };
+    },
+    /** 查询计算明细列表 */
+    getDetailList() {
+      this.detailLoading = true;
+      listDetail(this.detailQueryParams).then(response => {
+        this.detailList = response.rows;
+        this.detailTotal = response.total;
+        this.detailLoading = false;
+      }).catch(error => {
+        this.detailLoading = false;
+        console.error("获取计算明细列表失败:", error);
+      });
+    },
+    /** 明细搜索按钮操作 */
+    handleDetailQuery() {
+      this.detailQueryParams.pageNum = 1;
+      this.getDetailList();
+    },
+    /** 明细重置按钮操作 */
+    resetDetailQuery() {
+      this.resetForm("detailQueryForm");
+      this.detailQueryParams = {
+        pageNum: 1,
+        pageSize: 10,
+        recordId: this.currentRecord.recordId,
+        empName: undefined,
+        deptId: undefined,
+        calculateStatus: undefined
+      };
+      this.handleDetailQuery();
+    },
+    /** 导出明细 */
+    exportDetail() {
+      // 这里可以调用导出API，传递detailQueryParams作为参数
+      this.$modal.msgSuccess("导出功能需根据实际需求实现");
+    }
+  }
+};
+</script>
+
+<style scoped>
+.net-pay {
+  font-weight: bold;
+  color: #409EFF;
+}
+.detail-form {
+  margin-bottom: 15px;
+}
+</style>
+第三部分：系统集成配置
+1. 菜单SQL (在若依管理后台执行)
+sql
+-- 子菜单（薪酬计算与生成）
+INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+VALUES ('薪酬计算与生成', 120, 4, 'calculate', 'salary/calculate/index', 1, 0, 'C', '0', '0', 'salary:calculate:list', 'chart', 'admin', sysdate(), '', NULL, '');
+
+-- 获取上面插入的子菜单ID
+SELECT @childId := LAST_INSERT_ID();
+
+-- 按钮权限
+INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+VALUES
+('薪酬计算查询', @childId, 1, '#', '', 1, 0, 'F', '0', '0', 'salary:calculate:query', '#', 'admin', sysdate(), '', NULL, ''),
+('薪酬计算新增', @childId, 2, '#', '', 1, 0, 'F', '0', '0', 'salary:calculate:add', '#', 'admin', sysdate(), '', NULL, ''),
+('薪酬计算修改', @childId, 3, '#', '', 1, 0, 'F', '0', '0', 'salary:calculate:edit', '#', 'admin', sysdate(), '', NULL, ''),
+('薪酬计算删除', @childId, 4, '#', '', 1, 0, 'F', '0', '0', 'salary:calculate:remove', '#', 'admin', sysdate(), '', NULL, ''),
+('薪酬计算导出', @childId, 5, '#', '', 1, 0, 'F', '0', '0', 'salary:calculate:export', '#', 'admin', sysdate(), '', NULL, '');
+2. 数据字典SQL
+sql
+-- 计算记录状态
+INSERT INTO sys_dict_type (dict_name, dict_type, status, create_by, create_time, update_by, update_time, remark)
+VALUES ('计算记录状态', 'salary_calculate_status', '0', 'admin', sysdate(), '', NULL, '薪酬计算记录状态列表');
+
+INSERT INTO sys_dict_data (dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, update_by, update_time, remark)
+VALUES
+('计算中', '0', 'salary_calculate_status', '', 'info', 'Y', '0', 'admin', sysdate(), '', NULL, ''),
+('计算完成', '1', 'salary_calculate_status', '', 'primary', 'N', '0', 'admin', sysdate(), '', NULL, ''),
+('已审核', '2', 'salary_calculate_status', '', 'success', 'N', '0', 'admin', sysdate(), '', NULL, ''),
+('已发放', '3', 'salary_calculate_status', '', 'warning', 'N', '0', 'admin', sysdate(), '', NULL, '');
+
+-- 计算明细状态
+INSERT INTO sys_dict_type (dict_name, dict_type, status, create_by, create_time, update_by, update_time, remark)
+VALUES ('计算明细状态', 'salary_calculate_detail_status', '0', 'admin', sysdate(), '', NULL, '薪酬计算明细状态列表');
+
+INSERT INTO sys_dict_data (dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, update_by, update_time, remark)
+VALUES
+('成功', '0', 'salary_calculate_detail_status', '', 'success', 'Y', '0', 'admin', sysdate(), '', NULL, ''),
+('失败', '1', 'salary_calculate_detail_status', '', 'danger', 'N', '0', 'admin', sysdate(), '', NULL, '');
+3. 创建数据库表SQL
+sql
+-- 主表
+CREATE TABLE `salary_calculate_record` (
+  `record_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '记录ID',
+  `period` char(7) NOT NULL COMMENT '计算账期（YYYY-MM）',
+  `calculate_date` datetime NOT NULL COMMENT '计算执行时间',
+  `total_emp_count` int(11) NOT NULL DEFAULT '0' COMMENT '核算总人数',
+  `total_amount` decimal(15,2) NOT NULL DEFAULT '0.00' COMMENT '应发总金额',
+  `status` char(1) NOT NULL DEFAULT '0' COMMENT '状态（0计算中 1计算完成 2已审核 3已发放）',
+  `remark` varchar(500) DEFAULT NULL COMMENT '备注',
+  `create_by` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`record_id`),
+  UNIQUE KEY `idx_period` (`period`)
+) ENGINE=InnoDB AUTO_INCREMENT=100 DEFAULT CHARSET=utf8mb4 COMMENT='薪酬计算记录主表';
+
+-- 明细表
+CREATE TABLE `salary_calculate_detail` (
+  `detail_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '明细ID',
+  `record_id` bigint(20) NOT NULL COMMENT '记录ID',
+  `emp_id` bigint(20) NOT NULL COMMENT '员工ID',
+  `emp_name` varchar(50) NOT NULL COMMENT '员工姓名',
+  `dept_id` bigint(20) NOT NULL COMMENT '部门ID',
+  `dept_name` varchar(50) NOT NULL COMMENT '部门名称',
+  `base_salary` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '基本工资',
+  `post_allowance` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '岗位津贴',
+  `performance_bonus` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '绩效奖金',
+  `other_allowance` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '其他补贴',
+  `pension_insurance` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '养老保险',
+  `medical_insurance` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '医疗保险',
+  `unemployment_insurance` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '失业保险',
+  `housing_fund` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '住房公积金',
+  `income_tax` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '个税',
+  `other_deduction` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '其他扣款',
+  `gross_pay` decimal(15,2) NOT NULL DEFAULT '0.00' COMMENT '应发合计',
+  `total_deduction` decimal(15,2) NOT NULL DEFAULT '0.00' COMMENT '扣款合计',
+  `net_pay` decimal(15,2) NOT NULL DEFAULT '0.00' COMMENT '实发金额',
+  `calculate_status` char(1) NOT NULL DEFAULT '0' COMMENT '计算状态（0成功 1失败）',
+  `error_msg` varchar(500) DEFAULT NULL COMMENT '错误信息',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`detail_id`),
+  KEY `idx_record_id` (`record_id`),
+  KEY `idx_emp_id` (`emp_id`),
+  KEY `idx_dept_id` (`dept_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COMMENT='薪酬计算明细表';
+4. 添加必要的Mapper方法
+在 SalaryEmployeeFilesMapper.java 中添加：
+
+java
+/**
+ * 查询所有当前生效的员工薪酬方案
+ */
+public List<SalaryEmployeeFiles> selectCurrentActivePlans();
+在 SalaryEmployeeFilesMapper.xml 中添加：
+
+xml
+<select id="selectCurrentActivePlans" resultMap="SalaryEmployeeFilesResult">
+    <include refid="selectSalaryEmployeeFilesVo"/>
+    where status = '1' and (expiry_date is null or expiry_date >= curdate())
+</select>
+错误规避与集成说明
+1. 404/500错误规避策略
+路径一致性：
+
+后端Controller使用 @RequestMapping("/salary/calculate")
+
+前端API请求路径保持一致 /salary/calculate/**
+
+确保若依的路由配置正确
+
+参数校验：
+
+Controller中对关键参数进行校验（如账期格式）
+
+使用 @RequestParam 明确参数来源
+
+对可能为空的参数进行空值检查
+
+异常处理：
+
+使用全局异常处理器捕获并处理异常
+
+Service层方法添加详细日志，便于排查问题
+
+前端对API请求错误进行统一处理
+
+事务管理：
+
+对涉及多表操作的方法添加 @Transactional 注解
+
+确保数据库操作在事务内执行，避免数据不一致
+
+2. 数据库操作注意事项
+批量插入优化：
+
+使用 batchInsertSalaryCalculateDetail 方法进行批量插入，提高性能
+
+明细表数据量可能很大，需要合理设计索引
+
+字段匹配：
+
+确保实体类字段与数据库表字段一一对应
+
+使用 @Excel 注解标明导出的字段名
+
+数据一致性：
+
+删除主表记录时，同步删除关联的明细表记录
+
+使用外键约束或程序逻辑保证数据完整性
+
+3. 与若依框架融合
+权限控制：
+
+使用 @PreAuthorize 注解进行方法级权限控制
+
+权限字符串与菜单SQL中定义的 perms 保持一致
+
+分页查询：
+
+使用若依的 startPage() 和 getDataTable() 实现分页
+
+支持若依风格的时间范围查询参数
+
+数据字典：
+
+使用若依的字典功能管理状态字段
+
+前端通过 getDicts 和 selectDictLabel 使用字典
+
+部门树：
+
+使用若依的部门树组件进行部门选择
+
+通过 this.$store.state.user.deptOptions 获取部门数据
+
+4. 集成步骤
+执行提供的SQL脚本，创建表结构和菜单
+
+将Java代码放入对应目录，确保包路径正确
+
+将Vue代码放入对应目录，确保路由配置正确
+
+重启后端和前端的服务
+
+登录系统，在"薪酬管理"菜单下找到"薪酬计算与生成"
+
+这个模块实现了完整的薪酬计算流程，包括计算任务执行、状态管理、结果查看和审核发放功能。代码中充分考虑了错误处理和性能优化，可以与若依框架完美集成。

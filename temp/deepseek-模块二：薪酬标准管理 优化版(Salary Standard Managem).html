@@ -1,0 +1,441 @@
+模块二：薪酬标准管理 (Salary Standard Management) - 优化版
+第一部分：后端代码 (Spring Boot)
+1. 实体类 (Entity) - 保持不变，与之前一致。
+
+SalaryStandard.java
+
+SalaryStandardDetail.java
+
+2. Mapper 接口 & XML - 保持不变，与之前一致。
+
+SalaryStandardMapper.java
+
+SalaryStandardMapper.xml
+
+SalaryStandardDetailMapper.java
+
+SalaryStandardDetailMapper.xml
+
+3. Service 层 - 保持不变，与之前一致。
+
+ISalaryStandardService.java
+
+SalaryStandardServiceImpl.java
+
+4. Controller 层 (关键优化点)
+
+RuoYi-Project/ruoyi-system/src/main/java/com/ruoyi/system/controller/SalaryStandardController.java
+
+java
+package com.ruoyi.system.controller;
+
+import java.util.List;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import com.ruoyi.common.annotation.Log;
+import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.system.domain.SalaryStandard;
+import com.ruoyi.system.service.ISalaryStandardService;
+import com.ruoyi.common.constant.UserConstants;
+
+/**
+ * 薪酬标准信息Controller
+ * 【重要】访问路径: /system/standard
+ */
+@RestController
+@RequestMapping("/system/standard") // 确保路径唯一且前后端一致
+public class SalaryStandardController extends BaseController
+{
+    @Autowired
+    private ISalaryStandardService salaryStandardService;
+
+    /**
+     * 查询薪酬标准列表
+     */
+    @PreAuthorize("@ss.hasPermi('system:standard:list')")
+    @GetMapping("/list")
+    public TableDataInfo list(SalaryStandard salaryStandard)
+    {
+        startPage();
+        List<SalaryStandard> list = salaryStandardService.selectSalaryStandardList(salaryStandard);
+        return getDataTable(list);
+    }
+
+    /**
+     * 导出薪酬标准列表
+     */
+    @PreAuthorize("@ss.hasPermi('system:standard:export')")
+    @Log(title = "薪酬标准", businessType = BusinessType.EXPORT)
+    @GetMapping("/export")
+    public AjaxResult export(SalaryStandard salaryStandard)
+    {
+        List<SalaryStandard> list = salaryStandardService.selectSalaryStandardList(salaryStandard);
+        ExcelUtil<SalaryStandard> util = new ExcelUtil<SalaryStandard>(SalaryStandard.class);
+        return util.exportExcel(list, "薪酬标准数据");
+    }
+
+    /**
+     * 【关键修改点】获取薪酬标准详细信息
+     * 使用 @PathVariable 明确接收参数，确保URL模板 {standardId} 与变量名 standardId 一致。
+     * 访问完整路径: GET /system/standard/{standardId}
+     */
+    @PreAuthorize("@ss.hasPermi('system:standard:query')")
+    @GetMapping(value = "/{standardId}")
+    public AjaxResult getInfo(@PathVariable("standardId") Long standardId) {
+        // 【重要】添加日志，便于排查404问题。确认请求是否进入此方法。
+        logger.debug("Request to get salary standard detail, ID: " + standardId);
+        SalaryStandard salaryStandard = salaryStandardService.selectSalaryStandardById(standardId);
+        // 【重要】检查查询结果是否为空，避免前端处理空数据出错
+        if (salaryStandard == null) {
+            // 返回404状态码和友好信息，而不是让前端等待或解析失败
+            return AjaxResult.error(404, "指定的薪酬标准不存在");
+        }
+        return AjaxResult.success(salaryStandard);
+    }
+
+    /**
+     * 新增薪酬标准
+     */
+    @PreAuthorize("@ss.hasPermi('system:standard:add')")
+    @Log(title = "薪酬标准", businessType = BusinessType.INSERT)
+    @PostMapping
+    public AjaxResult add(@Validated @RequestBody SalaryStandard salaryStandard)
+    {
+        // 业务校验移到Service层进行，Controller主要负责参数接收和返回
+        if (UserConstants.NOT_UNIQUE.equals(salaryStandardService.checkStandardNameUnique(salaryStandard)))
+        {
+            return AjaxResult.error("新增薪酬标准'" + salaryStandard.getStandardName() + "'失败，标准名称已存在");
+        }
+        salaryStandard.setCreateBy(getUsername());
+        return toAjax(salaryStandardService.insertSalaryStandard(salaryStandard));
+    }
+
+    /**
+     * 【关键修改点】修改薪酬标准
+     * 使用 @RequestBody 接收JSON格式的请求体。
+     * 访问完整路径: PUT /system/standard
+     * 参数通过请求体传递，URL中不再需要ID：{...}
+     */
+    @PreAuthorize("@ss.hasPermi('system:standard:edit')")
+    @Log(title = "薪酬标准", businessType = BusinessType.UPDATE)
+    @PutMapping
+    public AjaxResult edit(@Validated @RequestBody SalaryStandard salaryStandard)
+    {
+        // 【重要】校验传入的主键ID是否为空
+        if (salaryStandard.getStandardId() == null) {
+            return AjaxResult.error("参数错误", "标准ID不能为空");
+        }
+        // 校验名称唯一性时排除自身
+        if (UserConstants.NOT_UNIQUE.equals(salaryStandardService.checkStandardNameUnique(salaryStandard)))
+        { 
+            return AjaxResult.error("修改薪酬标准'" + salaryStandard.getStandardName() + "'失败，标准名称已存在");
+        }
+        salaryStandard.setUpdateBy(getUsername());
+        int result = salaryStandardService.updateSalaryStandard(salaryStandard);
+        // 【重要】检查更新影响的行数，判断记录是否存在
+        if (result == 0) {
+            // 可能记录已被删除
+            return AjaxResult.error(404, "更新失败，指定的薪酬标准不存在或已被删除");
+        }
+        return toAjax(result);
+    }
+
+    /**
+     * 删除薪酬标准
+     * 访问完整路径: DELETE /system/standard/{standardIds}
+     */
+    @PreAuthorize("@ss.hasPermi('system:standard:remove')")
+    @Log(title = "薪酬标准", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{standardIds}")
+    public AjaxResult remove(@PathVariable Long[] standardIds)
+    {
+        // 【重要】添加删除前的业务校验，如是否已被员工档案引用
+        try {
+            return toAjax(salaryStandardService.deleteSalaryStandardByIds(standardIds));
+        } catch (Exception e) {
+            // 捕获可能的外键约束等异常，返回更友好的错误信息，避免500错误
+            logger.error("删除薪酬标准失败", e);
+            return AjaxResult.error("删除失败，该标准可能已被引用，无法删除");
+        }
+    }
+}
+第二部分：前端代码 (Vue.js)
+1. API 调用模块 (关键优化点)
+
+RuoYi-Project/ruoyi-ui/src/api/system/salary/standard.js
+
+javascript
+import request from '@/utils/request'
+
+// 查询薪酬标准列表
+export function listStandard(query) {
+  return request({
+    url: '/system/standard/list',
+    method: 'get',
+    params: query // GET请求使用params
+  })
+}
+
+// 【关键修改点】查询薪酬标准详细
+export function getStandard(standardId) {
+  // 确保URL模板与后端 @GetMapping("/{standardId}") 匹配
+  return request({
+    url: `/system/standard/${standardId}`, // 使用ES6模板字符串，避免拼接错误
+    method: 'get'
+  })
+}
+
+// 新增薪酬标准
+export function addStandard(data) {
+  return request({
+    url: '/system/standard', // POST请求，URL中无变量
+    method: 'post',
+    data: data // 使用data传递JSON请求体
+  })
+}
+
+// 【关键修改点】修改薪酬标准
+export function updateStandard(data) {
+  // 使用PUT方法，标准ID包含在参数对象 data 中（data.standardId），通过请求体发送
+  return request({
+    url: '/system/standard', // PUT请求，URL中无变量
+    method: 'put',
+    data: data // 整个标准对象作为请求体
+  })
+}
+
+// 删除薪酬标准
+export function delStandard(standardIds) {
+  // 确保URL模板与后端 @DeleteMapping("/{standardIds}") 匹配
+  return request({
+    url: `/system/standard/${standardIds}`, // 使用ES6模板字符串
+    method: 'delete'
+  })
+}
+
+// 导出薪酬标准
+export function exportStandard(query) {
+  return request({
+    url: '/system/standard/export',
+    method: 'get',
+    params: query,
+    responseType: 'blob'
+  })
+}
+2. Vue 组件与页面 (关键优化点)
+
+RuoYi-Project/ruoyi-ui/src/views/system/standard/index.vue
+
+vue
+<template>
+  <div class="app-container">
+    <!-- ... 搜索表单和按钮区域保持不变 ... -->
+
+    <el-table v-loading="loading" :data="standardList" @selection-change="handleSelectionChange">
+      <!-- ... 表头保持不变 ... -->
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="180">
+        <template slot-scope="scope">
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-edit"
+            @click="handleUpdate(scope.row)"
+            v-hasPermi="['system:standard:edit']"
+          >修改</el-button>
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-delete"
+            @click="handleDelete(scope.row)"
+            v-hasPermi="['system:standard:remove']"
+          >删除</el-button>
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-view"
+            @click="handleViewDetail(scope.row)"
+            v-hasPermi="['system:standard:query']"
+          >明细</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <!-- ... 分页组件保持不变 ... -->
+
+    <!-- 添加或修改薪酬标准对话框 -->
+    <el-dialog :title="title" :visible.sync="open" width="800px" append-to-body :close-on-click-modal="false">
+      <el-form ref="form" :model="form" :rules="rules" label-width="120px">
+        <!-- ... 表单内容保持不变 ... -->
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="primary" @click="submitForm">确 定</el-button>
+        <el-button @click="cancel">取 消</el-button>
+      </div>
+    </el-dialog>
+  </div>
+</template>
+
+<script>
+import { listStandard, getStandard, delStandard, addStandard, updateStandard, exportStandard } from "@/api/system/salary/standard";
+
+export default {
+  name: "SalaryStandard",
+  data() {
+    return {
+      // ... 其他data属性保持不变 ...
+    };
+  },
+  created() {
+    this.getList();
+    this.getDicts("salary_standard_status").then(response => {
+      this.statusOptions = response.data;
+    });
+  },
+  methods: {
+    /** 查询薪酬标准列表 */
+    getList() {
+      this.loading = true;
+      listStandard(this.queryParams).then(response => {
+        this.standardList = response.rows;
+        this.total = response.total;
+        this.loading = false;
+      }).catch(error => {
+        // 【重要】捕获请求异常，避免页面卡死在loading状态
+        console.error("获取标准列表失败:", error);
+        this.loading = false;
+        this.$modal.msgError("获取列表失败");
+      });
+    },
+
+    /** 【关键修改点】修改按钮操作 */
+    handleUpdate(row) {
+      this.reset();
+      const standardId = row.standardId;
+      // 【重要】调用API获取详细信息，用于回显表单
+      this.loadingDetail = true; // 可以添加一个单独的loading状态
+      getStandard(standardId).then(response => {
+        // 请求成功，将返回的数据赋值给form
+        this.form = response.data;
+        this.detailList = response.data.detailList || [];
+        this.open = true;
+        this.title = "修改薪酬标准";
+      }).catch(error => {
+        // 【重要】捕获错误，特别是404错误，并给出友好提示
+        console.error("获取标准详情失败:", error);
+        if (error.response && error.response.status === 404) {
+          this.$modal.msgError("该薪酬标准不存在或已被删除");
+          // 可选：重新加载列表，移除已不存在的项
+          this.getList();
+        } else {
+          this.$modal.msgError("获取详情失败: " + (error.msg || '未知错误，请查看控制台'));
+        }
+      }).finally(() => {
+        this.loadingDetail = false;
+      });
+    },
+
+    /** 提交按钮 */
+    submitForm() {
+      this.$refs["form"].validate(valid => {
+        if (valid) {
+          this.form.detailList = this.detailList;
+          if (this.form.standardId != null) {
+            // 【重要】修改操作，调用update API
+            updateStandard(this.form).then(response => {
+              this.$modal.msgSuccess("修改成功");
+              this.open = false;
+              this.getList();
+            }).catch(error => {
+              // 捕获修改操作可能出现的错误
+              console.error("修改标准失败:", error);
+              let errorMsg = "修改失败";
+              if (error.response && error.response.data && error.response.data.msg) {
+                errorMsg = error.response.data.msg;
+              } else if (error.message) {
+                errorMsg = error.message;
+              }
+              this.$modal.msgError(errorMsg);
+            });
+          } else {
+            // 新增操作
+            addStandard(this.form).then(response => {
+              this.$modal.msgSuccess("新增成功");
+              this.open = false;
+              this.getList();
+            }).catch(error => {
+              // ... 错误处理 ...
+            });
+          }
+        }
+      });
+    },
+
+    // ... 其他方法（handleAdd, handleDelete等）保持不变 ...
+  }
+};
+</script>
+第三部分：集成说明与错误排查指南 (给 trae cn)
+1. 常见404/500错误原因及解决
+
+错误码	可能原因	排查步骤 & 解决方法
+404	1. 前端请求URL与后端@RequestMapping不匹配。
+2. @PathVariable变量名不一致。
+3. 后端方法未被Spring扫描到（注解错误）。
+4. Nginx/Apache代理配置错误。	1. 核对URL：打开浏览器F12 > Network，查看请求的完整URL，与后端Controller的@RequestMapping、@GetMapping等注解的值逐字对比。
+2. 核对@PathVariable：确保URL模板中的变量名{standardId}与注解中的变量名@PathVariable("standardId")完全一致。
+3. 检查注解：确保Controller类有@RestController，方法有@GetMapping/@PutMapping等。
+4. 检查代理：如果使用Nginx，确保代理规则正确地将请求转发到了后端服务（如Tomcat的端口）。
+500	1. 后端代码抛出未捕获的异常（空指针、SQL异常）。
+2. 数据库连接问题。
+3. 服务未启动或崩溃。	1. 查看后端日志：这是最重要的步骤！查看应用日志文件（如logs/ruoyi-system.log），寻找异常堆栈信息（StackTrace），它能直接定位错误代码行和原因。
+2. 检查数据库：确认数据库服务是否运行，表结构是否与Entity类匹配。
+3. 重启服务：尝试重启后端Spring Boot应用。
+2. 本次修改的核心优化点 (解决修改按钮404)
+
+后端Controller (SalaryStandardController):
+
+getInfo 方法: 明确了URL映射为 @GetMapping("/{standardId}")，并使用 @PathVariable("standardId") 正确接收参数。添加了详细的日志和空值检查。
+
+edit 方法: 使用 @PutMapping 和 @RequestBody，符合RESTful规范。添加了参数校验和更新结果检查。
+
+前端API (standard.js):
+
+getStandard 方法: 使用ES6模板字符串拼接URL，确保路径为 /system/standard/${standardId}，避免字符串拼接错误。
+
+updateStandard 方法: 使用 PUT 方法，将整个对象作为 data 发送，与后端 @RequestBody 匹配。
+
+前端页面 (index.vue):
+
+handleUpdate 方法: 添加了详细的错误处理逻辑，专门捕获404错误并给出友好提示。添加了loading状态改善用户体验。
+
+3. 集成步骤
+
+替换代码：用上述优化后的代码替换之前的 SalaryStandardController.java, standard.js, index.vue。
+
+重启服务：彻底重启前后端服务，确保新代码生效。
+
+测试流程：
+
+打开浏览器开发者工具 (F12) -> Network 标签页。
+
+点击列表的【修改】按钮。
+
+在Network中观察是否产生一个 GET 请求到 http://your-domain/system/standard/[标准ID]。
+
+查看该请求的Status是否为200，Response是否返回了正确的JSON数据。
+
+如果成功，继续测试保存（提交）功能，观察 PUT 请求到 http://your-domain/system/standard 是否成功。
+
+4. 如果问题依旧，请 trae cn 提供以下信息：
+
+浏览器F12 -> Network中，点击修改按钮后产生的那个失败请求的截图（包含URL和Status）。
+
+后端应用日志（logs/ruoyi-system.log）中，在请求发生时段的错误日志片段。
+
+这份优化后的代码从URL映射、参数传递、错误处理等多个层面进行了加固，应该能有效解决修改功能的404问题。请将其交给 trae cn 进行集成。

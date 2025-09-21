@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.salary.mapper.SalaryCalculateDetailMapper">
+    
+    <resultMap type="SalaryCalculateDetail" id="SalaryCalculateDetailResult">
+        <result property="detailId" column="detail_id" />
+        <result property="recordId" column="record_id" />
+        <result property="empId" column="emp_id" />
+        <result property="empName" column="emp_name" />
+        <result property="deptId" column="dept_id" />
+        <result property="deptName" column="dept_name" />
+        <result property="baseSalary" column="base_salary" />
+        <result property="postAllowance" column="post_allowance" />
+        <result property="performanceBonus" column="performance_bonus" />
+        <result property="otherAllowance" column="other_allowance" />
+        <result property="pensionInsurance" column="pension_insurance" />
+        <result property="medicalInsurance" column="medical_insurance" />
+        <result property="unemploymentInsurance" column="unemployment_insurance" />
+        <result property="housingFund" column="housing_fund" />
+        <result property="incomeTax" column="income_tax" />
+        <result property="otherDeduction" column="other_deduction" />
+        <result property="grossPay" column="gross_pay" />
+        <result property="totalDeduction" column="total_deduction" />
+        <result property="netPay" column="net_pay" />
+        <result property="calculateStatus" column="calculate_status" />
+        <result property="errorMsg" column="error_msg" />
+        <result property="createTime" column="create_time" />
+    </resultMap>
+
+    <sql id="selectSalaryCalculateDetailVo">
+        select detail_id, record_id, emp_id, emp_name, dept_id, dept_name, 
+               base_salary, post_allowance, performance_bonus, other_allowance, 
+               pension_insurance, medical_insurance, unemployment_insurance, housing_fund, 
+               income_tax, other_deduction, gross_pay, total_deduction, net_pay, 
+               calculate_status, error_msg, create_time 
+        from salary_calculate_detail
+    </sql>
+
+    <select id="selectSalaryCalculateDetailById" parameterType="Long" resultMap="SalaryCalculateDetailResult">
+        <include refid="selectSalaryCalculateDetailVo"/>
+        where detail_id = #{detailId}
+    </select>
+
+    <select id="selectSalaryCalculateDetailList" parameterType="SalaryCalculateDetail" resultMap="SalaryCalculateDetailResult">
+        <include refid="selectSalaryCalculateDetailVo"/>
+        <where>  
+            <if test="recordId != null"> and record_id = #{recordId}</if>
+            <if test="empId != null"> and emp_id = #{empId}</if>
+            <if test="empName != null and empName != ''"> and emp_name like concat('%', #{empName}, '%')</if>
+            <if test="deptId != null"> and dept_id = #{deptId}</if>
+            <if test="calculateStatus != null and calculateStatus != ''"> and calculate_status = #{calculateStatus}</if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <select id="selectSalaryCalculateDetailByRecordId" parameterType="Long" resultMap="SalaryCalculateDetailResult">
+        <include refid="selectSalaryCalculateDetailVo"/>
+        where record_id = #{recordId}
+        order by emp_name asc
+    </select>
+
+    <insert id="insertSalaryCalculateDetail" parameterType="SalaryCalculateDetail">
+        insert into salary_calculate_detail
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="recordId != null">record_id,</if>
+            <if test="empId != null">emp_id,</if>
+            <if test="empName != null and empName != ''">emp_name,</if>
+            <if test="deptId != null">dept_id,</if>
+            <if test="deptName != null and deptName != ''">dept_name,</if>
+            <if test="baseSalary != null">base_salary,</if>
+            <if test="postAllowance != null">post_allowance,</if>
+            <if test="performanceBonus != null">performance_bonus,</if>
+            <if test="otherAllowance != null">other_allowance,</if>
+            <if test="pensionInsurance != null">pension_insurance,</if>
+            <if test="medicalInsurance != null">medical_insurance,</if>
+            <if test="unemploymentInsurance != null">unemployment_insurance,</if>
+            <if test="housingFund != null">housing_fund,</if>
+            <if test="incomeTax != null">income_tax,</if>
+            <if test="otherDeduction != null">other_deduction,</if>
+            <if test="grossPay != null">gross_pay,</if>
+            <if test="totalDeduction != null">total_deduction,</if>
+            <if test="netPay != null">net_pay,</if>
+            <if test="calculateStatus != null and calculateStatus != ''">calculate_status,</if>
+            <if test="errorMsg != null and errorMsg != ''">error_msg,</if>
+            create_time
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="recordId != null">#{recordId},</if>
+            <if test="empId != null">#{empId},</if>
+            <if test="empName != null and empName != ''">#{empName},</if>
+            <if test="deptId != null">#{deptId},</if>
+            <if test="deptName != null and deptName != ''">#{deptName},</if>
+            <if test="baseSalary != null">#{baseSalary},</if>
+            <if test="postAllowance != null">#{postAllowance},</if>
+            <if test="performanceBonus != null">#{performanceBonus},</if>
+            <if test="otherAllowance != null">#{otherAllowance},</if>
+            <if test="pensionInsurance != null">#{pensionInsurance},</if>
+            <if test="medicalInsurance != null">#{medicalInsurance},</if>
+            <if test="unemploymentInsurance != null">#{unemploymentInsurance},</if>
+            <if test="housingFund != null">#{housingFund},</if>
+            <if test="incomeTax != null">#{incomeTax},</if>
+            <if test="otherDeduction != null">#{otherDeduction},</if>
+            <if test="grossPay != null">#{grossPay},</if>
+            <if test="totalDeduction != null">#{totalDeduction},</if>
+            <if test="netPay != null">#{netPay},</if>
+            <if test="calculateStatus != null and calculateStatus != ''">#{calculateStatus},</if>
+            <if test="errorMsg != null and errorMsg != ''">#{errorMsg},</if>
+            sysdate()
+         </trim>
+    </insert>
+
+    <insert id="batchInsertSalaryCalculateDetail" parameterType="java.util.List">
+        insert into salary_calculate_detail
+        (record_id, emp_id, emp_name, dept_id, dept_name, 
+        base_salary, post_allowance, performance_bonus, other_allowance, 
+        pension_insurance, medical_insurance, unemployment_insurance, housing_fund, 
+        income_tax, other_deduction, gross_pay, total_deduction, net_pay, 
+        calculate_status, error_msg, create_time)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.recordId},
+            #{item.empId},
+            #{item.empName},
+            #{item.deptId},
+            #{item.deptName},
+            #{item.baseSalary},
+            #{item.postAllowance},
+            #{item.performanceBonus},
+            #{item.otherAllowance},
+            #{item.pensionInsurance},
+            #{item.medicalInsurance},
+            #{item.unemploymentInsurance},
+            #{item.housingFund},
+            #{item.incomeTax},
+            #{item.otherDeduction},
+            #{item.grossPay},
+            #{item.totalDeduction},
+            #{item.netPay},
+            #{item.calculateStatus},
+            #{item.errorMsg},
+            sysdate()
+            )
+        </foreach>
+    </insert>
+
+    <update id="updateSalaryCalculateDetail" parameterType="SalaryCalculateDetail">
+        update salary_calculate_detail
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="recordId != null">record_id = #{recordId},</if>
+            <if test="empId != null">emp_id = #{empId},</if>
+            <if test="empName != null and empName != ''">emp_name = #{empName},</if>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="deptName != null and deptName != ''">dept_name = #{deptName},</if>
+            <if test="baseSalary != null">base_salary = #{baseSalary},</if>
+            <if test="postAllowance != null">post_allowance = #{postAllowance},</if>
+            <if test="performanceBonus != null">performance_bonus = #{performanceBonus},</if>
+            <if test="otherAllowance != null">other_allowance = #{otherAllowance},</if>
+            <if test="pensionInsurance != null">pension_insurance = #{pensionInsurance},</if>
+            <if test="medicalInsurance != null">medical_insurance = #{medicalInsurance},</if>
+            <if test="unemploymentInsurance != null">unemployment_insurance = #{unemploymentInsurance},</if>
+            <if test="housingFund != null">housing_fund = #{housingFund},</if>
+            <if test="incomeTax != null">income_tax = #{incomeTax},</if>
+            <if test="otherDeduction != null">other_deduction = #{otherDeduction},</if>
+            <if test="grossPay != null">gross_pay = #{grossPay},</if>
+            <if test="totalDeduction != null">total_deduction = #{totalDeduction},</if>
+            <if test="netPay != null">net_pay = #{netPay},</if>
+            <if test="calculateStatus != null and calculateStatus != ''">calculate_status = #{calculateStatus},</if>
+            <if test="errorMsg != null and errorMsg != ''">error_msg = #{errorMsg},</if>
+            update_time = sysdate()
+        </trim>
+        where detail_id = #{detailId}
+    </update>
+
+    <delete id="deleteSalaryCalculateDetailById" parameterType="Long">
+        delete from salary_calculate_detail where detail_id = #{detailId}
+    </delete>
+
+    <delete id="deleteSalaryCalculateDetailByIds" parameterType="String">
+        delete from salary_calculate_detail where detail_id in 
+        <foreach item="detailId" collection="array" open="(" separator="," close=")">
+            #{detailId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteSalaryCalculateDetailByRecordId" parameterType="Long">
+        delete from salary_calculate_detail where record_id = #{recordId}
+    </delete>
+</mapper>

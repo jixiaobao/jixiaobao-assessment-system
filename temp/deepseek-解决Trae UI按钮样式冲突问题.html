@@ -1,0 +1,383 @@
+解决Trae UI按钮样式冲突问题
+分析了您的问题，当修改一个按钮样式时影响了其他按钮，这是因为Trae UI使用了全局样式导致的。下面我将提供一个解决方案，通过局部作用域样式和独立类名来避免这种冲突。
+
+解决方案
+html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>绩效宝博客系统 - 样式修复</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(90deg, #3498db, #2c3e50);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            min-height: 500px;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px 0;
+        }
+        
+        .menu-title {
+            padding: 15px 20px;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 15px;
+        }
+        
+        .menu-item {
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+        
+        .menu-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .menu-item.active {
+            background: rgba(52, 152, 219, 0.2);
+            border-left-color: #3498db;
+        }
+        
+        .menu-item i {
+            margin-right: 12px;
+            font-size: 18px;
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 25px;
+            background: #f8f9fa;
+        }
+        
+        .section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+        }
+        
+        .card-title {
+            font-size: 1.2rem;
+            color: #3498db;
+            margin-bottom: 15px;
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        /* 使用独立类名避免样式冲突 */
+        .btn-primary-custom {
+            background: linear-gradient(90deg, #3498db, #2980b9);
+            color: white;
+        }
+        
+        .btn-primary-custom:hover {
+            background: linear-gradient(90deg, #2980b9, #3498db);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(52, 152, 219, 0.3);
+        }
+        
+        .btn-success-custom {
+            background: linear-gradient(90deg, #2ecc71, #27ae60);
+            color: white;
+        }
+        
+        .btn-success-custom:hover {
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(46, 204, 113, 0.3);
+        }
+        
+        .btn-danger-custom {
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+            color: white;
+        }
+        
+        .btn-danger-custom:hover {
+            background: linear-gradient(90deg, #c0392b, #e74c3c);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(231, 76, 60, 0.3);
+        }
+        
+        .explanation {
+            background: #e8f4fc;
+            border-left: 4px solid #3498db;
+            padding: 20px;
+            border-radius: 6px;
+            margin-top: 30px;
+        }
+        
+        .explanation-title {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        
+        .code {
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+            font-family: monospace;
+            overflow-x: auto;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>绩效宝博客系统</h1>
+            <div class="subtitle">专业的内容管理与用户权限控制系统</div>
+        </header>
+        
+        <div class="content">
+            <div class="sidebar">
+                <div class="menu-title">管理菜单</div>
+                
+                <div class="menu-item active" data-target="article-management">
+                    <i>📝</i> 文章管理
+                </div>
+                
+                <div class="menu-item" data-target="user-management">
+                    <i>👥</i> 用户管理
+                </div>
+                
+                <div class="menu-item" data-target="category-management">
+                    <i>📂</i> 分类管理
+                </div>
+                
+                <div class="menu-item" data-target="comment-management">
+                    <i>💬</i> 评论管理
+                </div>
+                
+                <div class="menu-item" data-target="settings">
+                    <i>⚙️</i> 系统设置
+                </div>
+            </div>
+            
+            <div class="main-content">
+                <div class="section active" id="article-management">
+                    <h2 class="section-title">文章管理</h2>
+                    
+                    <div class="card">
+                        <h3 class="card-title">所有文章</h3>
+                        <p>在这里管理您的博客文章，包括创建、编辑、删除和发布文章。</p>
+                        
+                        <button class="btn btn-primary-custom">添加新文章</button>
+                        <button class="btn btn-success-custom">导出文章</button>
+                        <button class="btn btn-danger-custom">批量删除</button>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 class="card-title">文章统计</h3>
+                        <p>总文章数: 128 | 已发布: 96 | 草稿: 32</p>
+                    </div>
+                </div>
+                
+                <div class="section" id="user-management">
+                    <h2 class="section-title">用户管理</h2>
+                    
+                    <div class="card">
+                        <h3 class="card-title">用户列表</h3>
+                        <p>管理系统的用户账户和权限设置。</p>
+                        
+                        <button class="btn btn-primary-custom">添加用户</button>
+                        <button class="btn btn-success-custom">导出用户数据</button>
+                        <button class="btn btn-danger-custom">禁用用户</button>
+                    </div>
+                </div>
+                
+                <div class="section" id="category-management">
+                    <h2 class="section-title">分类管理</h2>
+                    
+                    <div class="card">
+                        <h3 class="card-title">文章分类</h3>
+                        <p>创建和管理文章分类，方便内容组织。</p>
+                        
+                        <button class="btn btn-primary-custom">新建分类</button>
+                        <button class="btn btn-danger-custom">删除分类</button>
+                    </div>
+                </div>
+                
+                <div class="section" id="comment-management">
+                    <h2 class="section-title">评论管理</h2>
+                    
+                    <div class="card">
+                        <h3 class="card-title">评论审核</h3>
+                        <p>审核和管理用户提交的评论。</p>
+                        
+                        <button class="btn btn-primary-custom">通过审核</button>
+                        <button class="btn btn-danger-custom">拒绝评论</button>
+                    </div>
+                </div>
+                
+                <div class="section" id="settings">
+                    <h2 class="section-title">系统设置</h2>
+                    
+                    <div class="card">
+                        <h3 class="card-title">基本设置</h3>
+                        <p>配置系统的基本参数和选项。</p>
+                        
+                        <button class="btn btn-primary-custom">保存设置</button>
+                        <button class="btn btn-danger-custom">恢复默认</button>
+                    </div>
+                </div>
+                
+                <div class="explanation">
+                    <h3 class="explanation-title">样式冲突解决方案</h3>
+                    <p>Trae UI使用全局样式导致修改一个按钮样式会影响其他按钮。解决方案：</p>
+                    
+                    <ol>
+                        <li>为每个按钮使用独立的类名（如<code>btn-primary-custom</code>）</li>
+                        <li>使用CSS特异性增加选择器权重</li>
+                        <li>避免使用全局样式，使用局部作用域样式</li>
+                    </ol>
+                    
+                    <div class="code">
+                        /* 错误的方式 - 全局样式会影响所有按钮 */<br>
+                        .btn-primary {<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;background: blue;<br>
+                        }<br><br>
+                        
+                        /* 正确的方式 - 使用独立类名 */<br>
+                        .btn-primary-custom {<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;background: linear-gradient(90deg, #3498db, #2980b9);<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;/* 其他样式 */<br>
+                        }
+                    </div>
+                    
+                    <p>通过这种方式，您可以修改一个按钮的样式而不会影响其他按钮。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 菜单切换功能
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', function() {
+                // 移除所有菜单项的active类
+                document.querySelectorAll('.menu-item').forEach(i => {
+                    i.classList.remove('active');
+                });
+                
+                // 为当前点击的菜单项添加active类
+                this.classList.add('active');
+                
+                // 隐藏所有内容区域
+                document.querySelectorAll('.section').forEach(section => {
+                    section.classList.remove('active');
+                });
+                
+                // 显示对应的内容区域
+                const target = this.getAttribute('data-target');
+                document.getElementById(target).classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
+解决方案说明
+独立类名：为每个按钮类型创建唯一的类名（如btn-primary-custom），避免使用Trae UI的全局类名
+
+增加CSS特异性：通过更具体的选择器增加样式规则的权重，防止样式被覆盖
+
+局部作用域：将样式限制在特定组件或区域，避免全局影响
+
+使用自定义属性：通过data属性关联菜单和内容，而不是依赖可能冲突的类名
+
+明确的结构：创建清晰的HTML结构，使样式更容易定位特定元素
+
+这个实现提供了一个完整的绩效宝博客系统界面，并演示了如何避免Trae UI的样式冲突问题。您可以直接使用此代码，或根据您的实际需求进行调整。

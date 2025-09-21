@@ -1,0 +1,96 @@
+你在RuoYi-Vue框架中遇到的这个问题确实有点奇怪，系统测试页面正常而薪酬项目API却报404。我理解你的困惑，别担心，我们一起来一步步排查。
+
+为了帮你更清晰地定位问题，我梳理了一个排查流程图：
+
+图表
+代码
+flowchart TD
+    A[薪酬项目API返回404] --> B
+    
+    subgraph B [第一阶段：基础检查]
+        B1[确认Controller包扫描]
+        B2[验证API路径与请求方式]
+        B3[检查认证与拦截器配置]
+    end
+
+    B --> C{问题是否解决?}
+    C -- 否 --> D
+    
+    subgraph D [第二阶段：深入排查]
+        D1[查看Spring MVC映射日志]
+        D2[对比正常与异常请求]
+        D3[检查静态资源过滤]
+    end
+
+    D --> E{问题是否解决?}
+    E -- 否 --> F
+    
+    subgraph F [第三阶段：高级调试]
+        F1[使用IDE端点调试]
+        F2[检查过滤器与Servlet映射]
+    end
+
+    F --> G[问题定位与解决]
+下面是每个步骤的详细做法：
+
+🔍 首先进行基础检查
+确认Controller是否被扫描到：这是多模块项目中最常见的问题。确保你的SalaryItemController所在的包（com.ruoyi.web.controller.system）确实在Spring Boot的主应用扫描路径下。你可以检查主启动类（通常是RuoYiApplication）上的@SpringBootApplication或@ComponentScan注解，是否明确指定了要扫描这个包。
+
+如何检查：查看启动日志，搜索Mapped "{[/system/item/list],methods=[GET]}"这样的信息，如果能找到，证明Controller被成功映射。
+
+再次验证API路径和请求方法：
+
+确认你的Controller中@RequestMapping和@GetMapping注解的路径拼接后确实是/system/item/list。
+
+确保前端请求的HTTP方法（GET, POST等）与后端Controller中定义的方法完全一致。
+
+关注认证与拦截器：你提到直接访问接口返回401，而在前端却返回404，这是一个非常关键的线索。
+
+401表示未授权，说明请求确实到达了后端，但因为缺乏有效的认证信息（如Token）被拦截了。
+
+404表示未找到，通常是请求根本没路由到正确的Controller。
+
+之所以在前端看到404，很可能是前端请求库或拦截器在收到401错误后的某种处理方式，或者是因为代理配置不正确导致请求根本没有发到后端。你需要重点检查前端的request.js或axios拦截器，看看它在收到401响应时是否有重定向或统一报错的处理逻辑。
+
+🔎 深入排查：日志与对比
+查看Spring MVC的映射日志：在application.yml或application.properties中，开启Spring MVC的详细日志，这能帮你确认Controller是否被成功注册。
+
+yaml
+logging:
+  level:
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: TRACE
+重启应用，在日志中搜索SalaryItemController，看是否成功注册了/system/item/list。
+
+对比“好的”和“坏的”请求：
+
+浏览器开发者工具中，对比/api-test/hello（成功）和/system/item/list（失败）两个请求的所有细节：
+
+URL：是否完全一致（有无多余空格、斜杠）。
+
+HTTP Method：是否都是GET。
+
+Headers：Content-Type, Authorization等认证信息是否都存在且正确。
+
+Request Payload：是否携带了不必要的参数，或者参数格式不对。
+
+检查静态资源过滤：确认你的/system/item/list这个API路径没有被误认为是静态资源，从而被Spring Boot的默认静态资源处理器处理了（这也会返回404）。通常Controller的路径不会，但检查一下无妨。
+
+⚙️ 高级调试技巧
+如果以上都没问题，可以尝试：
+
+使用IDE的端点映射检查：如果你使用IntelliJ IDEA等IDE，它可以显示Spring Boot应用所有的端点映射信息。检查/system/item/list是否在列表中。
+
+调试Filter和Servlet映射：在web.xml或Spring Boot的FilterRegistrationBean中，检查是否有过滤器或Servlet映射（url-pattern）拦截了/system/item/*路径，并且可能导致了请求提前返回。
+
+📌 总结与下一步行动
+根据你提供的“直接访问返回401，前端请求却报404”这一关键现象，我强烈怀疑问题出在前端请求库或拦截器的处理逻辑上。
+
+建议你按照以下优先级进行排查：
+
+首要任务：仔细检查前端 request.js 中的响应拦截器。看看它在接收到HTTP 401状态码时，是如何处理的。是不是统一将错误转换成了404？或者触发了某种重定向？
+
+同时进行：检查前端项目的代理配置（例如 vue.config.js 中的 devServer.proxy）。确保对 /system/item 的代理设置是正确的，没有被错误地重写或转发到一个不存在的路径。
+
+后端辅助：开启Spring MVC的详细日志，确认 SalaryItemController 的 /list 接口确实被成功映射。这能帮你彻底排除后端配置的问题。
+
+希望这些排查步骤能帮你快速定位问题。如果方便，可以把你前端拦截器和代理配置的相关代码片段贴出来，这可能会让问题的原因更清晰。
