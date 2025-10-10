@@ -1,0 +1,61 @@
+.app-container {
+  padding: 20px;
+}
+
+.head-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.left-container {
+  display: flex;
+  gap: 10px;
+}
+
+.el-form--inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.el-table {
+  margin-bottom: 20px;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* 表格行悬停效果 */
+.el-table__row:hover {
+  background-color: #f5f7fa !important;
+}
+
+/* 表格单元格内容超出显示省略号 */
+.el-table .cell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 按钮组样式调整 */
+.el-button-group .el-button {
+  border-radius: 0;
+}
+
+.el-button-group .el-button:first-child {
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+}
+
+.el-button-group .el-button:last-child {
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+}

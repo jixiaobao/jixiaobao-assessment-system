@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.saas.mapper.ExportAuditLogMapper">
+    
+    <resultMap type="com.ruoyi.saas.domain.export.ExportAuditLog" id="ExportAuditLogResult">
+        <id property="id" column="id" />
+    </resultMap>
+
+    <select id="selectByTenantId" resultMap="ExportAuditLogResult">
+        select id from saas_export_audit_log where tenant_id = #{tenantId}
+    </select>
+
+    <select id="selectByUserId" resultMap="ExportAuditLogResult">
+        select id from saas_export_audit_log where user_id = #{userId}
+    </select>
+
+    <select id="selectByTimeRange" resultMap="ExportAuditLogResult">
+        select id from saas_export_audit_log where created_at between #{startTime} and #{endTime}
+    </select>
+
+    <select id="selectExportStatistics" resultMap="ExportAuditLogResult">
+        select max(id) as id from saas_export_audit_log group by tenant_id, data_type
+    </select>
+
+    <delete id="deleteOldLogs">
+        delete from saas_export_audit_log where created_at &lt; #{expireTime}
+    </delete>
+</mapper>

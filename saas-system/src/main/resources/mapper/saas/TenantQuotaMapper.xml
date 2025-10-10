@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.saas.mapper.TenantQuotaMapper">
+    
+    <resultMap type="com.ruoyi.saas.domain.TenantQuota" id="TenantQuotaResult">
+        <id     property="id"              column="id"              />
+        <result property="tenantId"        column="tenant_id"       />
+        <result property="isEnabled"       column="is_enabled"      />
+        <result property="cpuQuota"        column="cpu_quota"       />
+        <result property="memoryQuota"     column="memory_quota"    />
+        <result property="storageQuota"    column="storage_quota"   />
+        <result property="dailyApiQuota"   column="daily_api_quota" />
+        <result property="concurrentUserQuota" column="concurrent_user_quota" />
+        <result property="dataRecordsQuota" column="data_records_quota" />
+        <result property="attachmentQuota" column="attachment_quota" />
+        <result property="createTime"      column="create_time"     />
+        <result property="updateTime"      column="update_time"     />
+    </resultMap>
+    
+    <select id="selectByTenantId" parameterType="String" resultMap="TenantQuotaResult">
+        select * from saas_tenant_quota where tenant_id = #{tenantId}
+    </select>
+    
+    <update id="updateByTenantId" parameterType="com.ruoyi.saas.domain.TenantQuota">
+        update saas_tenant_quota 
+        <set>
+            <if test="isEnabled != null">is_enabled = #{isEnabled},</if>
+            <if test="cpuQuota != null">cpu_quota = #{cpuQuota},</if>
+            <if test="memoryQuota != null">memory_quota = #{memoryQuota},</if>
+            <if test="storageQuota != null">storage_quota = #{storageQuota},</if>
+            <if test="dailyApiQuota != null">daily_api_quota = #{dailyApiQuota},</if>
+            <if test="concurrentUserQuota != null">concurrent_user_quota = #{concurrentUserQuota},</if>
+            <if test="dataRecordsQuota != null">data_records_quota = #{dataRecordsQuota},</if>
+            <if test="attachmentQuota != null">attachment_quota = #{attachmentQuota},</if>
+            update_time = now()
+        </set>
+        where tenant_id = #{tenantId}
+    </update>
+    
+    <select id="selectTenantQuotaList" parameterType="com.ruoyi.saas.domain.TenantQuota" resultMap="TenantQuotaResult">
+        select * from saas_tenant_quota
+        <where>
+            <if test="tenantId != null and tenantId != ''">
+                AND tenant_id = #{tenantId}
+            </if>
+            <if test="isEnabled != null">
+                AND is_enabled = #{isEnabled}
+            </if>
+        </where>
+    </select>
+    
+    <delete id="deleteByTenantIds" parameterType="String">
+        delete from saas_tenant_quota where tenant_id in
+        <foreach collection="array" item="tenantId" open="(" separator="," close=")">
+            #{tenantId}
+        </foreach>
+    </delete>
+    
+    <insert id="insert" parameterType="TenantQuota" useGeneratedKeys="true" keyProperty="id">
+        insert into saas_tenant_quota
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            tenant_id,
+            api_calls_quota,
+            concurrent_user_quota,
+            cpu_usage_quota,
+            memory_usage_quota,
+            storage_usage_quota,
+            data_records_quota,
+            attachment_quota,
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null and updateBy != ''">update_by,</if>
+            <if test="updateTime != null">update_time</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            #{tenantId},
+            #{apiCallsQuota},
+            #{concurrentUserQuota},
+            #{cpuUsageQuota},
+            #{memoryUsageQuota},
+            #{storageUsageQuota},
+            #{dataRecordsQuota},
+            #{attachmentQuota},
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null and updateBy != ''">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime}</if>
+        </trim>
+    </insert>
+    
+    <update id="updateById" parameterType="TenantQuota">
+        update saas_tenant_quota
+        <set>
+            <if test="apiCallsQuota != null">api_calls_quota = #{apiCallsQuota},</if>
+            <if test="concurrentUserQuota != null">concurrent_user_quota = #{concurrentUserQuota},</if>
+            <if test="cpuUsageQuota != null">cpu_usage_quota = #{cpuUsageQuota},</if>
+            <if test="memoryUsageQuota != null">memory_usage_quota = #{memoryUsageQuota},</if>
+            <if test="storageUsageQuota != null">storage_usage_quota = #{storageUsageQuota},</if>
+            <if test="dataRecordsQuota != null">data_records_quota = #{dataRecordsQuota},</if>
+            <if test="attachmentQuota != null">attachment_quota = #{attachmentQuota},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime}</if>
+        </set>
+        where id = #{id}
+    </update>
+    
+    <select id="selectById" parameterType="Long" resultMap="TenantQuotaResult">
+        select * from saas_tenant_quota where id = #{id}
+    </select>
+</mapper>

@@ -1,0 +1,172 @@
+# SaaS多租户配置
+saas:
+  enabled: true
+  phase: 1  # 渐进式启用阶段：1-基础功能，2-高级功能，3-完整功能
+  name: "SaaS多租户系统"
+  version: "3.9.0"
+  description: "基于若依框架的非侵入式SaaS扩展"
+  multi-tenant:
+    enabled: true
+    isolation-level: DATABASE  # DATABASE/SCHEMA/TABLE
+    auto-register: true
+    default-product: performance
+    tenant-id-generator-type: SIMPLE  # SIMPLE或SECURE
+    # 租户登录验证配置
+    login-verification: true
+    # 租户标识方式：parameter(请求参数)、header(请求头)、domain(域名)
+    identification-type: parameter
+    # 租户ID参数名
+    tenant-id-parameter: tenantId
+    # 租户ID请求头
+    tenant-id-header: X-Tenant-Id
+    # 登录名格式是否为tenantId@username
+    username-with-tenant-prefix: true
+  
+  tenant:
+    table-prefix: saas_
+    system-tenant-id: system
+    default-expire-days: 30
+    isolation-tables: saas_training_record,sys_user  # 需要租户隔离的业务表
+    # 默认租户状态：0-待审核，1-正常，2-禁用
+    default-status: 0
+    # 租户过期检查开关
+    expired-check: true
+  
+  # 性能相关配置
+  performance:
+    tenant-interceptor: true  # 可关闭租户拦截器进行性能对比
+    cache-optimization: true
+    batch-operation-size: 1000
+    query-timeout: 3000
+    
+  # 容错与回退配置
+  fallback:
+    enabled: true
+    error-threshold: 5  # 错误阈值
+    recovery-timeout: 30000  # 恢复超时时间(ms)
+    fallback-to-single-tenant: true  # 出错时是否回退到单租户模式
+  
+  # 租户隔离配置
+  isolation:
+    # 是否启用严格的租户数据隔离
+    strict-mode: true
+  
+  # 连接池监控告警阈值配置
+  monitoring:
+    # 活跃连接数告警阈值（百分比）
+    active-connection-threshold: 80
+    # 等待线程数告警阈值
+    wait-thread-threshold: 10
+    # 连接错误数告警阈值
+    error-count-threshold: 5
+    # 慢SQL时间阈值（毫秒）
+    slow-sql-threshold: 5000
+    # 指标收集间隔（秒）
+    collection-interval-seconds: 60
+    # 历史数据保留时间（小时）
+    history-retention-hours: 24
+  # 数据源配置扩展
+  datasource:
+    druid:
+      # 初始连接数
+      initialSize: 5
+      # 最小连接池数量
+      minIdle: 10
+      # 最大连接池数量
+      maxActive: 20
+      # 配置获取连接等待超时的时间
+      maxWait: 60000
+      # 配置间隔多久才进行一次检测，检测需要关闭的空闲连接
+      timeBetweenEvictionRunsMillis: 60000
+      # 配置一个连接在池中最小生存的时间
+      minEvictableIdleTimeMillis: 300000
+      # 配置检测连接是否有效
+      validationQuery: SELECT 1 FROM DUAL
+      testWhileIdle: true
+      testOnBorrow: false
+      testOnReturn: false
+      # 监控统计拦截的filters
+      filters: stat,wall,log4j2
+      # 连接池回收策略配置
+      removeAbandoned: true
+      # 超过300秒未使用则回收连接
+      removeAbandonedTimeoutMillis: 300000
+      # 回收废弃连接时打印日志
+      logAbandoned: true
+      # 关闭abandoned连接时输出错误日志
+      exceptionSorter: com.alibaba.druid.pool.vendor.MySqlExceptionSorter
+      # 配置连接泄露检测
+      connectionLeakDetectionThreshold: 60000
+      # 事务超时时间（毫秒）
+      transactionQueryTimeout: 60000
+      # 启用合并SQL
+      useGlobalDataSourceStat: true
+      # 异步初始化连接池
+      asyncInit: true
+      # 基础监控配置
+      stat-view-servlet:
+        enabled: true
+        login-username: admin
+        login-password: admin
+        allow: ''
+      # Web监控配置
+      web-stat-filter:
+        enabled: true
+        url-pattern: /*
+        exclusions: '*.js,*.gif,*.jpg,*.png,*.css,*.ico,/druid/*'
+  
+  # 租户级别连接池配置
+  tenant-pooling:
+    # 基础租户连接池配置
+    default:
+      # 初始连接数
+      initialSize: 3
+      # 最小连接池数量
+      minIdle: 5
+      # 最大连接池数量
+      maxActive: 15
+      # 最大等待时间
+      maxWait: 30000
+    # 大型租户配置（可根据租户等级动态调整）
+    large:
+      initialSize: 5
+      minIdle: 10
+      maxActive: 30
+      maxWait: 60000
+    # 小型租户配置
+    small:
+      initialSize: 2
+      minIdle: 3
+      maxActive: 10
+      maxWait: 20000
+    # 连接池资源隔离配置
+    resource-isolation:
+      # 每个租户最大连接数占比（相对于系统总连接数）
+      max-connection-percent: 15
+      # 是否启用租户连接池资源限制
+      enabled: true
+    # 连接池回收策略（租户级别）
+    recovery:
+      # 租户不活跃检测时间（分钟）
+      inactive-detection-minutes: 30
+      # 自动缩减连接池大小（非活跃时）
+      auto-shrink: true
+      # 最小保留连接数
+      min-reserved-connections: 2
+      # 连接验证频率（秒）
+      validation-interval: 180
+  
+  # SaaS版本的匿名访问路径配置
+  permit-all:
+    # 初始匿名访问路径列表，后续会通过代码自动添加@Anonymous注解的路径
+    urls:
+      - "/api/saas/**"
+      - "/saas/**"
+      - "/doc.html"
+      - "/swagger-ui/**"
+      - "/swagger-resources/**"
+      - "/webjars/**"
+
+# 关闭Swagger，避免springfox相关错误
+swagger:
+  enabled: false

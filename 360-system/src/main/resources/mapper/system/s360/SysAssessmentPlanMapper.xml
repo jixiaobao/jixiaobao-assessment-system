@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.s360.mapper.SysAssessmentPlanMapper">
+    <resultMap type="SysAssessmentPlan" id="SysAssessmentPlanResult">
+        <id     property="planId"       column="plan_id"       /> 
+        <result property="planName"     column="plan_name"     /> 
+        <result property="planDesc"     column="plan_desc"     /> 
+        <result property="startTime"    column="start_time"    /> 
+        <result property="endTime"      column="end_time"      />
+        <result property="status"       column="status"        />
+        <result property="createBy"     column="create_by"     /> 
+        <result property="createTime"   column="create_time"   /> 
+        <result property="updateBy"     column="update_by"     /> 
+        <result property="updateTime"   column="update_time"   /> 
+        <result property="remark"       column="remark"        /> 
+    </resultMap>
+
+    <sql id="selectSysAssessmentPlanVo">
+        select plan_id, plan_name, plan_desc, start_time, end_time, status, create_by, create_time, update_by, update_time, remark 
+        from sys_assessment_plan
+    </sql>
+
+    <select id="selectSysAssessmentPlanByPlanId" parameterType="Long" resultMap="SysAssessmentPlanResult">
+        <include refid="selectSysAssessmentPlanVo" />
+        where plan_id = #{planId}
+    </select>
+
+    <select id="selectSysAssessmentPlanList" parameterType="SysAssessmentPlan" resultMap="SysAssessmentPlanResult">
+        <include refid="selectSysAssessmentPlanVo" />
+        <where>
+            <if test="planName != null and planName != ''">
+                AND plan_name like concat('%', #{planName}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="startTime != null">
+                AND start_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND end_time &lt;= #{endTime}
+            </if>
+        </where>
+    </select>
+
+    <insert id="insertSysAssessmentPlan" parameterType="SysAssessmentPlan" useGeneratedKeys="true" keyProperty="planId">
+        insert into sys_assessment_plan
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="planName != null and planName != ''">plan_name,</if>
+            <if test="planDesc != null and planDesc != ''">plan_desc,</if>
+            <if test="startTime != null">start_time,</if>
+            <if test="endTime != null">end_time,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="planName != null and planName != ''">#{planName},</if>
+            <if test="planDesc != null and planDesc != ''">#{planDesc},</if>
+            <if test="startTime != null">#{startTime},</if>
+            <if test="endTime != null">#{endTime},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateSysAssessmentPlan" parameterType="SysAssessmentPlan">
+        update sys_assessment_plan
+        <set>
+            <if test="planName != null and planName != ''">plan_name = #{planName},</if>
+            <if test="planDesc != null and planDesc != ''">plan_desc = #{planDesc},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null and remark != ''">remark = #{remark},</if>
+        </set>
+        where plan_id = #{planId}
+    </update>
+
+    <delete id="deleteSysAssessmentPlanByPlanId" parameterType="Long">
+        delete from sys_assessment_plan
+        where plan_id = #{planId}
+    </delete>
+
+    <delete id="deleteSysAssessmentPlanByPlanIds" parameterType="Long[]">
+        delete from sys_assessment_plan
+        where plan_id in 
+        <foreach item="planId" collection="array" open="(" separator="," close=")">
+            #{planId}
+        </foreach>
+    </delete>
+</mapper>

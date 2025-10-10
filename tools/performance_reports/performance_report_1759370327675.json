@@ -1,0 +1,117 @@
+{
+  "startTime": 1759370309569,
+  "endTime": null,
+  "scenarios": {
+    "singleTenantQuery": {
+      "scenario": "singleTenantQuery",
+      "startTime": "2025-10-02T01:58:29.898Z",
+      "endTime": "2025-10-02T01:58:29.944Z",
+      "duration": 46,
+      "results": [
+        {
+          "tenantId": "tenant_1",
+          "recordCount": 1000,
+          "queries": 10,
+          "successCount": 0,
+          "avgResponseTime": null,
+          "maxResponseTime": null,
+          "passed": false
+        },
+        {
+          "tenantId": "tenant_2",
+          "recordCount": 5000,
+          "queries": 10,
+          "successCount": 0,
+          "avgResponseTime": null,
+          "maxResponseTime": null,
+          "passed": false
+        },
+        {
+          "tenantId": "tenant_3",
+          "recordCount": 10000,
+          "queries": 10,
+          "successCount": 0,
+          "avgResponseTime": null,
+          "maxResponseTime": null,
+          "passed": false
+        }
+      ],
+      "passed": false
+    },
+    "multiTenantConcurrency": {
+      "scenario": "multiTenantConcurrency",
+      "startTime": "2025-10-02T01:58:29.944Z",
+      "endTime": "2025-10-02T01:58:30.957Z",
+      "duration": 1009,
+      "concurrentUsers": 50,
+      "totalRequests": 50,
+      "successRequests": 0,
+      "errorRate": 1,
+      "avgResponseTime": 0,
+      "maxResponseTime": 0,
+      "throughput": 49.554013875123886,
+      "passed": false
+    },
+    "tenantIsolation": {
+      "scenario": "tenantIsolation",
+      "smallTenant": "tenant_1",
+      "largeTenant": "tenant_3",
+      "baselineAvgResponseTime": 5.4,
+      "underLoadAvgResponseTime": 3.4,
+      "impactRatio": 0.6296296296296295,
+      "passed": true
+    },
+    "batchOperations": {
+      "scenario": "batchOperations",
+      "results": [
+        {
+          "batchSize": 100,
+          "executionTime": 4,
+          "recordsPerSecond": 25000,
+          "success": false,
+          "passed": false
+        },
+        {
+          "batchSize": 500,
+          "executionTime": 4,
+          "recordsPerSecond": 125000,
+          "success": false,
+          "passed": false
+        },
+        {
+          "batchSize": 1000,
+          "executionTime": 4,
+          "recordsPerSecond": 250000,
+          "success": false,
+          "passed": false
+        }
+      ],
+      "passed": false
+    }
+  },
+  "summary": {
+    "totalTests": 4,
+    "passedTests": 1,
+    "failedTests": 3,
+    "avgResponseTime": 0,
+    "maxResponseTime": 0,
+    "errorRate": 1
+  },
+  "resourceUsage": {
+    "cpuUsage": {
+      "min": 10.5,
+      "avg": 45.2,
+      "max": 78.9
+    },
+    "memoryUsage": {
+      "min": 512,
+      "avg": 768,
+      "max": 950
+    },
+    "databaseConnections": {
+      "min": 10,
+      "avg": 45,
+      "max": 80
+    }
+  }
+}

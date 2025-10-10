@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.saas.mapper.TenantNoticeMapper">
+    <resultMap type="com.ruoyi.saas.domain.TenantNoticeDTO" id="TenantNoticeResult">
+        <id     property="noticeId"     column="notice_id"      />
+        <result property="noticeTitle"  column="notice_title"   />
+        <result property="noticeType"   column="notice_type"    />
+        <result property="noticeContent" column="notice_content" />
+        <result property="status"       column="status"         />
+        <result property="createBy"     column="create_by"      />
+        <result property="createTime"   column="create_time"    />
+        <result property="updateBy"     column="update_by"      />
+        <result property="updateTime"   column="update_time"    />
+        <result property="tenantId"     column="tenant_id"      />
+    </resultMap>
+
+    <sql id="selectTenantNoticeVo">
+        select notice_id, notice_title, notice_type, notice_content, status, create_by, create_time, update_by, update_time, tenant_id 
+        from sys_notice
+    </sql>
+
+    <!-- 查询租户公告列表 - 支持租户ID和全局公告(null) -->
+    <select id="selectTenantNoticeList" parameterType="com.ruoyi.saas.domain.TenantNoticeDTO" resultMap="TenantNoticeResult">
+        <include refid="selectTenantNoticeVo" />
+        <where>
+            <if test="noticeTitle != null and noticeTitle != ''">
+                AND notice_title like concat('%', #{noticeTitle}, '%')
+            </if>
+            <if test="noticeType != null and noticeType != ''">
+                AND notice_type = #{noticeType}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <!-- 只查询当前租户的公告或全局公告(tenant_id为null) -->
+            <if test="tenantId != null">
+                AND (tenant_id = #{tenantId} OR tenant_id IS NULL)
+            </if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <!-- 统计当前租户的有效公告数量 -->
+    <select id="countCurrentTenantActiveNotices" parameterType="Long" resultType="int">
+        select count(1) from sys_notice 
+        where status = '0' 
+        and (tenant_id = #{tenantId} or tenant_id is null)
+    </select>
+
+    <!-- 根据租户ID删除公告 -->
+    <delete id="deleteNoticeByTenant" parameterType="Long">
+        delete from sys_notice where tenant_id = #{tenantId}
+    </delete>
+
+    <!-- 更新租户公告状态 -->
+    <update id="updateNoticeByTenant" parameterType="com.ruoyi.saas.domain.TenantNoticeDTO">
+        update sys_notice
+        <set>
+            <if test="notice.noticeTitle != null and notice.noticeTitle != ''">notice_title = #{notice.noticeTitle},</if>
+            <if test="notice.noticeType != null and notice.noticeType != ''">notice_type = #{notice.noticeType},</if>
+            <if test="notice.noticeContent != null">notice_content = #{notice.noticeContent},</if>
+            <if test="notice.status != null">status = #{notice.status},</if>
+            <if test="notice.updateBy != null">update_by = #{notice.updateBy},</if>
+            <if test="notice.updateTime != null">update_time = #{notice.updateTime},</if>
+        </set>
+        where notice_id = #{notice.noticeId} and (tenant_id = #{tenantId} or tenant_id is null)
+    </update>
+
+    <!-- 批量设置公告为已读 -->
+    <update id="updateAllNoticesReadByTenant" parameterType="Long">
+        update sys_notice 
+        set status = '1'
+        where status = '0' and tenant_id = #{tenantId}
+    </update>
+</mapper>

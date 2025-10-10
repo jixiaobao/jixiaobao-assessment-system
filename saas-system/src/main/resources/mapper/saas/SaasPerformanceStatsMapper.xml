@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.saas.mapper.SaasPerformanceStatsMapper">
+    <resultMap type="com.ruoyi.saas.domain.SaasPerformanceStats" id="SaasPerformanceStatsResult">
+        <id property="id" column="id"/>
+        <result property="tenantId" column="tenant_id"/>
+        <result property="queryType" column="query_type"/>
+        <result property="executionTime" column="execution_time"/>
+        <result property="recordCount" column="record_count"/>
+        <result property="executedAt" column="executed_at"/>
+    </resultMap>
+
+    <sql id="selectSaasPerformanceStatsVo">
+        select id, tenant_id, query_type, execution_time, record_count, executed_at from saas_performance_stats
+    </sql>
+
+    <insert id="insertSaasPerformanceStats" parameterType="com.ruoyi.saas.domain.SaasPerformanceStats">
+        insert into saas_performance_stats
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="tenantId != null">tenant_id,</if>
+            <if test="queryType != null">query_type,</if>
+            <if test="executionTime != null">execution_time,</if>
+            <if test="recordCount != null">record_count,</if>
+            <if test="executedAt != null">executed_at,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="tenantId != null">#{tenantId},</if>
+            <if test="queryType != null">#{queryType},</if>
+            <if test="executionTime != null">#{executionTime},</if>
+            <if test="recordCount != null">#{recordCount},</if>
+            <if test="executedAt != null">#{executedAt},</if>
+        </trim>
+    </insert>
+
+    <select id="selectSaasPerformanceStatsList" parameterType="com.ruoyi.saas.domain.SaasPerformanceStats" resultMap="SaasPerformanceStatsResult">
+        <include refid="selectSaasPerformanceStatsVo"/>
+        <where>
+            <if test="tenantId != null and tenantId != ''">
+                and tenant_id = #{tenantId}
+            </if>
+            <if test="queryType != null and queryType != ''">
+                and query_type = #{queryType}
+            </if>
+            <if test="executionTime != null">
+                and execution_time >= #{executionTime}
+            </if>
+            <if test="executedAt != null">
+                and executed_at >= #{executedAt}
+            </if>
+        </where>
+        order by executed_at desc
+    </select>
+
+    <select id="countSaasPerformanceStats" parameterType="com.ruoyi.saas.domain.SaasPerformanceStats" resultType="long">
+        select count(*) from saas_performance_stats
+        <where>
+            <if test="tenantId != null and tenantId != ''">
+                and tenant_id = #{tenantId}
+            </if>
+            <if test="queryType != null and queryType != ''">
+                and query_type = #{queryType}
+            </if>
+            <if test="executionTime != null">
+                and execution_time >= #{executionTime}
+            </if>
+            <if test="executedAt != null">
+                and executed_at >= #{executedAt}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectSaasPerformanceStatsPage" resultMap="SaasPerformanceStatsResult">
+        <include refid="selectSaasPerformanceStatsVo"/>
+        <where>
+            <if test="stats.tenantId != null and stats.tenantId != ''">
+                and tenant_id = #{stats.tenantId}
+            </if>
+            <if test="stats.queryType != null and stats.queryType != ''">
+                and query_type = #{stats.queryType}
+            </if>
+            <if test="stats.executionTime != null">
+                and execution_time >= #{stats.executionTime}
+            </if>
+            <if test="stats.executedAt != null">
+                and executed_at >= #{stats.executedAt}
+            </if>
+        </where>
+        order by executed_at desc
+        <if test="page.pageSize != 0">
+            limit #{page.startRow}, #{page.pageSize}
+        </if>
+    </select>
+
+    <delete id="deleteExpiredStats" parameterType="java.util.Date">
+        delete from saas_performance_stats where executed_at < #{expireDate}
+    </delete>
+
+    <select id="selectTenantPerformanceSummary" resultType="com.ruoyi.saas.domain.SaasPerformanceStats">
+        select
+            count(*) as record_count,
+            avg(execution_time) as execution_time,
+            max(execution_time) as maxExecutionTime,
+            min(execution_time) as minExecutionTime
+        from saas_performance_stats
+        where tenant_id = #{tenantId}
+          and executed_at >= #{startDate}
+    </select>
+
+    <select id="selectSlowQueries" resultMap="SaasPerformanceStatsResult">
+        <include refid="selectSaasPerformanceStatsVo"/>
+        where execution_time > #{threshold}
+          and executed_at >= #{startDate}
+        order by execution_time desc
+    </select>
+</mapper>

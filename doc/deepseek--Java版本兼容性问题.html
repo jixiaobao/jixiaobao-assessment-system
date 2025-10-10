@@ -1,0 +1,286 @@
+您遇到了Java版本兼容性问题。Set.of()方法是Java 9+引入的，而您的环境可能是Java 8。让我帮您修复这个问题。
+
+🔧 修复Java版本兼容性问题
+第一步：修改TenantSecurityFilter.java
+java
+package com.ruoyi.framework.security.filter;
+
+import javax.servlet.*;
+import javax.servlet.http.HttpServletRequest;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+
+@Component
+@Order(1) // 高优先级
+public class TenantSecurityFilter implements Filter {
+    
+    // 使用Java 8兼容的方式创建集合
+    private static final Set<String> ALLOWED_PATHS = new HashSet<>(Arrays.asList(
+        "/saas/tenant/send-email-code",
+        "/saas/tenant/send-sms-code", 
+        "/saas/tenant/register",
+        "/test/send-email",
+        "/debug/security-config",
+        "/debug/public-test",
+        "/public/hello",
+        "/public/send-test-email",
+        "/bypass/hello",
+        "/bypass/send-email",
+        "/minimal/test"
+    ));
+    
+    @Override
+    public void init(FilterConfig filterConfig) throws ServletException {
+        System.out.println("=== TenantSecurityFilter 初始化 ===");
+        System.out.println("放行的路径: " + ALLOWED_PATHS);
+    }
+    
+    @Override
+    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
+            throws IOException, ServletException {
+        
+        HttpServletRequest httpRequest = (HttpServletRequest) request;
+        String path = httpRequest.getRequestURI();
+        String method = httpRequest.getMethod();
+        
+        System.out.println("=== TenantSecurityFilter 处理请求 ===");
+        System.out.println("请求路径: " + path);
+        System.out.println("请求方法: " + method);
+        
+        // 直接放行特定路径
+        for (String allowedPath : ALLOWED_PATHS) {
+            if (path.contains(allowedPath)) {
+                System.out.println("放行路径: " + path);
+                chain.doFilter(request, response);
+                return;
+            }
+        }
+        
+        System.out.println("继续过滤链: " + path);
+        chain.doFilter(request, response);
+    }
+    
+    @Override
+    public void destroy() {
+        System.out.println("=== TenantSecurityFilter 销毁 ===");
+    }
+}
+第二步：创建缺失的控制器
+创建之前提到的测试控制器：
+
+java
+// BypassSecurityController.java
+package com.ruoyi.web.controller.test;
+
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+
+@RestController
+public class BypassSecurityController {
+    
+    @RequestMapping("/bypass/hello")
+    public void bypassHello(HttpServletResponse response) throws IOException {
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"status\":\"success\",\"message\":\"完全绕过安全框架\"}");
+        response.getWriter().flush();
+    }
+    
+    @PostMapping("/bypass/send-email")
+    public void bypassSendEmail(@RequestParam String email, HttpServletResponse response) throws IOException {
+        response.setContentType("application/json;charset=UTF-8");
+        
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", true);
+        result.put("email", email);
+        result.put("message", "绕过安全框架发送邮件成功");
+        result.put("timestamp", System.currentTimeMillis());
+        
+        String json = "{\"success\":true,\"email\":\"" + email + "\",\"message\":\"绕过安全框架发送邮件成功\",\"timestamp\":" + System.currentTimeMillis() + "}";
+        response.getWriter().write(json);
+        response.getWriter().flush();
+    }
+}
+java
+// MinimalTestController.java
+package com.ruoyi.web.controller.test;
+
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class MinimalTestController {
+    
+    @RequestMapping("/minimal/test")
+    public String minimalTest() {
+        return "Minimal Test - No Security";
+    }
+}
+java
+// PublicTestController.java
+package com.ruoyi.web.controller.test;
+
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@RestController
+public class PublicTestController {
+    
+    @RequestMapping("/public/hello")
+    public String hello() {
+        return "Hello World - 完全公开的端点";
+    }
+    
+    @PostMapping("/public/send-test-email")
+    public Map<String, Object> sendTestEmail(@RequestParam String email) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", true);
+        result.put("email", email);
+        result.put("message", "测试邮件发送成功");
+        result.put("timestamp", System.currentTimeMillis());
+        return result;
+    }
+}
+第三步：更新SecurityConfig
+确保SecurityConfig中包含所有新的测试路径：
+
+java
+package com.ruoyi.framework.config;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
+import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.builders.WebSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import com.ruoyi.framework.security.filter.TenantSecurityFilter;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+
+@Configuration
+@EnableWebSecurity
+@EnableGlobalMethodSecurity(prePostEnabled = true)
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+    
+    private static final String[] PERMIT_ALL_PATTERNS = {
+        "/",
+        "/login",
+        "/logout", 
+        "/register",
+        "/captchaImage",
+        "/css/**",
+        "/js/**",
+        "/img/**",
+        "/fonts/**",
+        "/favicon.ico",
+        "/swagger-ui.html",
+        "/swagger-resources/**",
+        "/webjars/**",
+        "/v2/**",
+        "/doc.html",
+        // 诊断端点
+        "/debug/**",
+        // 测试端点
+        "/test/**",
+        // SaaS租户注册相关
+        "/saas/tenant/**",
+        // 公开测试端点
+        "/public/**",
+        // 绕过安全端点
+        "/bypass/**",
+        // 最小测试端点
+        "/minimal/**"
+    };
+    
+    @Override
+    protected void configure(HttpSecurity http) throws Exception {
+        http
+            // 配置请求授权
+            .authorizeRequests()
+                .antMatchers(PERMIT_ALL_PATTERNS).permitAll()
+                .anyRequest().authenticated()
+            .and()
+            // 表单登录配置
+            .formLogin()
+                .loginPage("/login")
+                .defaultSuccessUrl("/index")
+                .permitAll()
+            .and()
+            // 退出登录配置
+            .logout()
+                .logoutUrl("/logout")
+                .logoutSuccessUrl("/login")
+                .permitAll()
+            .and()
+            // 记住我配置
+            .rememberMe()
+            .and()
+            // 禁用CSRF（重要！）
+            .csrf().disable();
+    }
+    
+    @Override
+    public void configure(WebSecurity web) throws Exception {
+        // 完全忽略这些路径，不经过Spring Security过滤器链
+        web.ignoring().antMatchers(PERMIT_ALL_PATTERNS);
+    }
+    
+    @Bean
+    public FilterRegistrationBean<TenantSecurityFilter> tenantSecurityFilter() {
+        FilterRegistrationBean<TenantSecurityFilter> registrationBean = new FilterRegistrationBean<>();
+        registrationBean.setFilter(new TenantSecurityFilter());
+        registrationBean.addUrlPatterns("/*");
+        registrationBean.setOrder(1); // 最高优先级
+        return registrationBean;
+    }
+}
+第四步：重启并测试
+现在停止当前服务并重新启动：
+
+bash
+# 停止服务
+# 重新启动
+.\run.bat
+等待服务完全启动后，按以下顺序测试：
+
+测试最简单的端点
+
+powershell
+Invoke-WebRequest -Uri "http://localhost:8080/minimal/test" -Method Get
+测试绕过安全框架的端点
+
+powershell
+Invoke-WebRequest -Uri "http://localhost:8080/bypass/hello" -Method Get
+测试公开端点
+
+powershell
+Invoke-WebRequest -Uri "http://localhost:8080/public/hello" -Method Get
+Invoke-WebRequest -Uri "http://localhost:8080/public/send-test-email?email=test@example.com" -Method Post
+测试原始接口
+
+powershell
+Invoke-WebRequest -Uri "http://localhost:8080/test/send-email?email=test@example.com" -Method Post
+第五步：检查日志
+在测试每个接口时，查看控制台日志，应该能看到类似这样的输出：
+
+text
+=== TenantSecurityFilter 初始化 ===
+放行的路径: [/saas/tenant/send-email-code, /public/hello, ...]
+
+=== TenantSecurityFilter 处理请求 ===  
+请求路径: /minimal/test
+请求方法: GET
+放行路径: /minimal/test
+如果看到这些日志，说明过滤器正在工作！
+
+请按照这个顺序执行，然后告诉我每个测试的结果。这样我们可以确定问题是否已经解决。

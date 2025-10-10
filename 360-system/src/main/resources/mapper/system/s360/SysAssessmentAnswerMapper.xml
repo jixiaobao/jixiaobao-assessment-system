@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.s360.mapper.SysAssessmentAnswerMapper">
+    <resultMap type="SysAssessmentAnswer" id="SysAssessmentAnswerResult">
+        <id     property="answerId"      column="answer_id"      />
+        <result property="taskId"        column="task_id"        />
+        <result property="questionId"    column="question_id"    />
+        <result property="optionId"      column="option_id"      />
+        <result property="answerContent" column="answer_content" />
+        <result property="score"         column="score"          />
+        <result property="createBy"      column="create_by"      />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"      column="update_by"      />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"        column="remark"         />
+    </resultMap>
+
+    <sql id="selectSysAssessmentAnswerVo">
+        select answer_id, task_id, question_id, option_id, answer_content, score, create_by, create_time, update_by, update_time, remark 
+        from sys_assessment_answer
+    </sql>
+
+    <select id="selectSysAssessmentAnswerByAnswerId" parameterType="Long" resultMap="SysAssessmentAnswerResult">
+        <include refid="selectSysAssessmentAnswerVo" />
+        where answer_id = #{answerId}
+    </select>
+
+    <select id="selectSysAssessmentAnswerList" parameterType="com.ruoyi.system.s360.domain.SysAssessmentAnswer" resultMap="SysAssessmentAnswerResult">
+        <include refid="selectSysAssessmentAnswerVo" />
+        <where>
+            <if test="taskId != null">
+                AND task_id = #{taskId}
+            </if>
+            <if test="questionId != null">
+                AND question_id = #{questionId}
+            </if>
+            <if test="optionId != null">
+                AND option_id = #{optionId}
+            </if>
+            <if test="score != null">
+                AND score = #{score}
+            </if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <insert id="insertSysAssessmentAnswer" parameterType="com.ruoyi.system.s360.domain.SysAssessmentAnswer" useGeneratedKeys="true" keyProperty="answerId">
+        insert into sys_assessment_answer
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="taskId != null">task_id,</if>
+            <if test="questionId != null">question_id,</if>
+            <if test="optionId != null">option_id,</if>
+            <if test="answerContent != null and answerContent != ''">answer_content,</if>
+            <if test="score != null">score,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time,
+            update_time,
+            <if test="remark != null and remark != ''">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="taskId != null">#{taskId},</if>
+            <if test="questionId != null">#{questionId},</if>
+            <if test="optionId != null">#{optionId},</if>
+            <if test="answerContent != null and answerContent != ''">#{answerContent},</if>
+            <if test="score != null">#{score},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate(),
+            sysdate(),
+            <if test="remark != null and remark != ''">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateSysAssessmentAnswer" parameterType="com.ruoyi.system.s360.domain.SysAssessmentAnswer">
+        update sys_assessment_answer
+        <set>
+            <if test="taskId != null">task_id = #{taskId},</if>
+            <if test="questionId != null">question_id = #{questionId},</if>
+            <if test="optionId != null">option_id = #{optionId},</if>
+            <if test="answerContent != null and answerContent != ''">answer_content = #{answerContent},</if>
+            <if test="score != null">score = #{score},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null and remark != ''">remark = #{remark},</if>
+        </set>
+        where answer_id = #{answerId}
+    </update>
+
+    <delete id="deleteSysAssessmentAnswerByAnswerId" parameterType="Long">
+        delete from sys_assessment_answer
+        where answer_id = #{answerId}
+        <if test="@com.ruoyi.common.core.service.TenantContextHolder@getTenantId() != null">
+            AND tenant_id = #{@com.ruoyi.common.core.service.TenantContextHolder@getTenantId()}
+        </if>
+    </delete>
+
+    <delete id="deleteSysAssessmentAnswerByAnswerIds" parameterType="Long[]">
+        delete from sys_assessment_answer
+        where answer_id in 
+        <foreach item="answerId" collection="array" open="(" separator="," close=")">
+            #{answerId}
+        </foreach>
+    </delete>
+</mapper>

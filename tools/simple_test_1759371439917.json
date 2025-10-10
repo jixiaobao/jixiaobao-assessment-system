@@ -1,0 +1,35 @@
+{
+  "timestamp": "2025-10-02T02:17:19.913Z",
+  "config": {
+    "baseUrl": "http://localhost:8080",
+    "testEndpoints": [
+      "/saas/training/record/list?tenantId=tenant_1",
+      "/saas/tenant/info",
+      "/actuator/health"
+    ],
+    "maxRetries": 3
+  },
+  "results": [
+    {
+      "endpoint": "/saas/training/record/list?tenantId=tenant_1",
+      "attempts": 3,
+      "success": false,
+      "error": "",
+      "responseTime": 5
+    },
+    {
+      "endpoint": "/saas/tenant/info",
+      "attempts": 3,
+      "success": false,
+      "error": "",
+      "responseTime": 4
+    },
+    {
+      "endpoint": "/actuator/health",
+      "attempts": 3,
+      "success": false,
+      "error": "",
+      "responseTime": 6
+    }
+  ]
+}

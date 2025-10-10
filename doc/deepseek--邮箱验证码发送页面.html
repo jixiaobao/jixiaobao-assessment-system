@@ -1,0 +1,327 @@
+邮箱验证码发送页面
+我将设计一个简洁美观的验证码发送页面，包含表单验证和交互反馈。
+
+设计思路
+简洁现代的界面设计
+
+表单验证功能
+
+发送按钮状态管理
+
+友好的用户反馈
+
+下面是完整的实现代码：
+
+html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>邮箱验证码</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 450px;
+            padding: 40px 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .description {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+        
+        .email-display {
+            background-color: #f5f7ff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 25px;
+            border: 1px solid #e1e5f1;
+        }
+        
+        .email-display strong {
+            color: #2575fc;
+            font-weight: 600;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        input:focus {
+            border-color: #2575fc;
+            box-shadow: 0 0 0 2px rgba(37, 117, 252, 0.2);
+            outline: none;
+        }
+        
+        .error-message {
+            color: #e74c3c;
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .send-btn {
+            background-color: #2575fc;
+            color: white;
+        }
+        
+        .send-btn:hover:not(:disabled) {
+            background-color: #1a67e8;
+            transform: translateY(-2px);
+        }
+        
+        .send-btn:disabled {
+            background-color: #a0bcf8;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .reset-btn {
+            background-color: #f5f7ff;
+            color: #2575fc;
+            border: 1px solid #e1e5f1;
+        }
+        
+        .reset-btn:hover {
+            background-color: #e8edff;
+        }
+        
+        .success-message {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .countdown {
+            color: #666;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>邮箱验证</h1>
+        <p class="description">我们将向以下邮箱发送验证码，请查收邮件并填写验证码</p>
+        
+        <div class="email-display">
+            验证码将发送至：<strong>156396899@qq.com</strong>
+        </div>
+        
+        <form id="verification-form">
+            <div class="form-group">
+                <label for="verification-code">验证码</label>
+                <input type="text" id="verification-code" placeholder="请输入6位验证码" maxlength="6">
+                <div class="error-message" id="code-error">验证码格式错误，请输入6位数字</div>
+            </div>
+            
+            <div class="button-group">
+                <button type="button" class="send-btn" id="send-btn">发送验证码</button>
+                <button type="button" class="reset-btn" id="reset-btn">重置</button>
+            </div>
+            
+            <div class="success-message" id="success-message">
+                验证码已发送至您的邮箱，请查收！
+            </div>
+            
+            <div class="countdown" id="countdown"></div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const sendBtn = document.getElementById('send-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const codeInput = document.getElementById('verification-code');
+            const codeError = document.getElementById('code-error');
+            const successMessage = document.getElementById('success-message');
+            const countdownElement = document.getElementById('countdown');
+            
+            let countdown = 60;
+            let countdownInterval;
+            
+            // 发送验证码
+            sendBtn.addEventListener('click', function() {
+                // 在实际应用中，这里应该调用后端API发送验证码
+                // 这里使用模拟发送
+                
+                // 禁用发送按钮
+                sendBtn.disabled = true;
+                sendBtn.textContent = `重新发送(${countdown}s)`;
+                
+                // 显示成功消息
+                successMessage.style.display = 'block';
+                
+                // 开始倒计时
+                countdownInterval = setInterval(function() {
+                    countdown--;
+                    sendBtn.textContent = `重新发送(${countdown}s)`;
+                    
+                    if (countdown <= 0) {
+                        clearInterval(countdownInterval);
+                        sendBtn.disabled = false;
+                        sendBtn.textContent = '发送验证码';
+                        countdown = 60;
+                        countdownElement.textContent = '';
+                    } else {
+                        countdownElement.textContent = `${countdown}秒后可重新发送`;
+                    }
+                }, 1000);
+                
+                // 模拟发送到指定邮箱
+                console.log(`验证码已发送至: 156396899@qq.com`);
+            });
+            
+            // 重置表单
+            resetBtn.addEventListener('click', function() {
+                codeInput.value = '';
+                codeError.style.display = 'none';
+                successMessage.style.display = 'none';
+                
+                // 重置倒计时
+                clearInterval(countdownInterval);
+                sendBtn.disabled = false;
+                sendBtn.textContent = '发送验证码';
+                countdown = 60;
+                countdownElement.textContent = '';
+            });
+            
+            // 验证码输入验证
+            codeInput.addEventListener('input', function() {
+                const code = codeInput.value.trim();
+                
+                if (code === '') {
+                    codeError.style.display = 'none';
+                    return;
+                }
+                
+                // 验证6位数字
+                const codeRegex = /^\d{6}$/;
+                if (!codeRegex.test(code)) {
+                    codeError.style.display = 'block';
+                } else {
+                    codeError.style.display = 'none';
+                }
+            });
+            
+            // 表单提交验证
+            document.getElementById('verification-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const code = codeInput.value.trim();
+                const codeRegex = /^\d{6}$/;
+                
+                if (!codeRegex.test(code)) {
+                    codeError.style.display = 'block';
+                    return;
+                }
+                
+                // 在实际应用中，这里应该调用后端API验证验证码
+                alert(`验证码 ${code} 提交成功！`);
+            });
+        });
+    </script>
+</body>
+</html>
+功能说明
+页面设计：
+
+现代化卡片式布局
+
+渐变背景增强视觉效果
+
+响应式设计，适配移动设备
+
+交互功能：
+
+发送验证码按钮带有倒计时功能
+
+表单输入验证（验证码必须为6位数字）
+
+重置表单功能
+
+友好的成功提示和错误提示
+
+用户体验：
+
+清晰的视觉反馈
+
+简洁明了的操作流程
+
+倒计时提示防止频繁请求
+
+在实际应用中，您需要将前端代码与后端API集成，实现真正的验证码发送和验证功能。

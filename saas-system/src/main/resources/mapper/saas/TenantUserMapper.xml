@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.saas.mapper.TenantUserMapper">
+    
+    <!-- 基础字段映射 -->
+    <resultMap type="com.ruoyi.saas.domain.SaasTenantUser" id="SaasTenantUserResult">
+        <id     property="id"         column="id"         />
+        <result property="tenantId"   column="tenant_id"  />
+        <result property="userId"     column="user_id"    />
+        <result property="userType"   column="user_type"  />
+        <result property="joinTime"   column="join_time"  />
+        <result property="createBy"   column="create_by"  />
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy"   column="update_by"  />
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+    
+    <!-- 用户信息映射 -->
+    <resultMap type="com.ruoyi.common.core.domain.entity.SysUser" id="SysUserResult">
+        <id property="userId" column="user_id"/>
+        <result property="deptId" column="dept_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="nickName" column="nick_name"/>
+        <result property="email" column="email"/>
+        <result property="phonenumber" column="phonenumber"/>
+        <result property="sex" column="sex"/>
+        <result property="avatar" column="avatar"/>
+        <result property="password" column="password"/>
+        <result property="status" column="status"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="loginIp" column="login_ip"/>
+        <result property="loginDate" column="login_date"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+    
+    <!-- 根据用户ID查询租户信息 -->
+    <select id="selectByUserId" parameterType="Long" resultMap="SaasTenantUserResult">
+        SELECT * FROM saas_tenant_user
+        WHERE user_id = #{userId}
+        ORDER BY create_time DESC
+        LIMIT 1
+    </select>
+    
+    <!-- 根据用户名和租户ID查询用户 -->
+    <select id="selectUserByUserNameAndTenantId" resultMap="SysUserResult">
+        SELECT u.* 
+        FROM sys_user u
+        INNER JOIN saas_tenant_user tu ON u.user_id = tu.user_id
+        WHERE u.user_name = #{userName}
+        AND tu.tenant_id = #{tenantId}
+        AND u.del_flag = '0'
+    </select>
+    
+    <!-- 根据手机号和租户ID查询用户 -->
+    <select id="selectUserByPhoneNumberAndTenantId" resultMap="SysUserResult">
+        SELECT u.* 
+        FROM sys_user u
+        INNER JOIN saas_tenant_user tu ON u.user_id = tu.user_id
+        WHERE u.phonenumber = #{phonenumber}
+        AND tu.tenant_id = #{tenantId}
+        AND u.del_flag = '0'
+    </select>
+    
+    <!-- 根据邮箱和租户ID查询用户 -->
+    <select id="selectUserByEmailAndTenantId" resultMap="SysUserResult">
+        SELECT u.* 
+        FROM sys_user u
+        INNER JOIN saas_tenant_user tu ON u.user_id = tu.user_id
+        WHERE u.email = #{email}
+        AND tu.tenant_id = #{tenantId}
+        AND u.del_flag = '0'
+    </select>
+    
+    <!-- 插入租户用户关联记录 -->
+    <insert id="insert" parameterType="com.ruoyi.saas.domain.SaasTenantUser" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO saas_tenant_user
+        (
+            tenant_id,
+            user_id,
+            user_type,
+            join_time,
+            create_by,
+            create_time,
+            update_by,
+            update_time
+        )
+        VALUES
+        (
+            #{tenantId},
+            #{userId},
+            #{userType},
+            #{joinTime},
+            #{createBy},
+            #{createTime},
+            #{updateBy},
+            #{updateTime}
+        )
+    </insert>
+    
+    <!-- 根据用户ID删除租户用户关联记录 -->
+    <delete id="deleteByUserId" parameterType="Long">
+        DELETE FROM saas_tenant_user
+        WHERE user_id = #{userId}
+    </delete>
+    
+    <!-- 根据租户ID删除租户用户关联记录 -->
+    <delete id="deleteByTenantId" parameterType="String">
+        DELETE FROM saas_tenant_user
+        WHERE tenant_id = #{tenantId}
+    </delete>
+    
+    <!-- 检查用户是否已关联租户 -->
+    <select id="existsByUserId" parameterType="Long" resultType="Integer">
+        SELECT COUNT(1) FROM saas_tenant_user
+        WHERE user_id = #{userId}
+    </select>
+    
+    <!-- 根据用户ID查询租户ID -->
+    <select id="getTenantIdByUserId" parameterType="Long" resultType="String">
+        SELECT tenant_id FROM saas_tenant_user
+        WHERE user_id = #{userId}
+    </select>
+    
+    <!-- 统计租户下的用户数量 -->
+    <select id="countUsersByTenantId" parameterType="String" resultType="Integer">
+        SELECT COUNT(1) FROM saas_tenant_user
+        WHERE tenant_id = #{tenantId}
+    </select>
+</mapper>

@@ -1,0 +1,65 @@
+{
+  "environment": {
+    "baseUrl": "http://localhost:8080",
+    "dbConfig": {
+      "host": "localhost",
+      "port": 3306,
+      "user": "root",
+      "password": "dianjisoft",
+      "database": "ry-vue"
+    },
+    "connectionTimeout": 5000,
+    "requestTimeout": 10000
+  },
+  "testParameters": {
+    "concurrentUsers": 50,
+    "testDuration": 300000,
+    "rampUpTime": 60000,
+    "warmUpDuration": 30000,
+    "thinkTime": 500,
+    "testTenants": [
+      {"id": "tenant_1", "recordCount": 1000, "description": "小型租户"},
+      {"id": "tenant_2", "recordCount": 5000, "description": "中型租户"},
+      {"id": "tenant_3", "recordCount": 10000, "description": "大型租户"}
+    ],
+    "batchSizes": [100, 500, 1000],
+    "queryTypes": ["basic", "complex", "aggregation"]
+  },
+  "performanceThresholds": {
+    "maxResponseTime": 1000,
+    "avgResponseTime": 500,
+    "p95ResponseTime": 800,
+    "p99ResponseTime": 1500,
+    "errorRate": 0.01,
+    "throughput": 10,
+    "tenantImpactRatio": 1.5
+  },
+  "testScenarios": [
+    "singleTenantQuery",
+    "multiTenantConcurrency",
+    "tenantIsolation",
+    "batchOperations",
+    "highLoadSustained"
+  ],
+  "reporting": {
+    "enabled": true,
+    "outputDir": "./performance_reports",
+    "generateHtml": true,
+    "generateCsv": true,
+    "generateJson": true,
+    "includeDetailedLogs": true,
+    "includeCharts": true
+  },
+  "resourceMonitoring": {
+    "enabled": true,
+    "monitorInterval": 5000,
+    "maxCpuUsage": 80,
+    "maxMemoryUsage": 85,
+    "maxDatabaseConnections": 100
+  },
+  "dataCleanup": {
+    "enabled": true,
+    "afterTest": true,
+    "testDataPrefix": "performance_test_"
+  }
+}

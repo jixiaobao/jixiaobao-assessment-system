@@ -1,0 +1,70 @@
+{
+  "tests": [
+    {
+      "batchSize": 100,
+      "status": "success",
+      "executionTime": 113,
+      "timestamp": "2025-09-30T01:31:25.447Z",
+      "tenantId": "tenant1"
+    },
+    {
+      "batchSize": 500,
+      "status": "success",
+      "executionTime": 154,
+      "timestamp": "2025-09-30T01:31:25.602Z",
+      "tenantId": "tenant1"
+    },
+    {
+      "batchSize": 1000,
+      "status": "success",
+      "executionTime": 204,
+      "timestamp": "2025-09-30T01:31:25.807Z",
+      "tenantId": "tenant1"
+    },
+    {
+      "batchSize": 5000,
+      "status": "success",
+      "executionTime": 613,
+      "timestamp": "2025-09-30T01:31:26.421Z",
+      "tenantId": "tenant1"
+    }
+  ],
+  "summary": {
+    "totalTests": 4,
+    "passedTests": 4,
+    "failedTests": 0,
+    "avgExecutionTime": 271,
+    "maxExecutionTime": 613,
+    "minExecutionTime": 113
+  },
+  "concurrentTest": {
+    "type": "concurrent",
+    "concurrentCount": 3,
+    "totalTime": 177,
+    "successCount": 3,
+    "avgExecutionTime": 59,
+    "results": [
+      {
+        "batchSize": 500,
+        "status": "success",
+        "executionTime": 152,
+        "timestamp": "2025-09-30T01:31:26.574Z",
+        "tenantId": "tenant1"
+      },
+      {
+        "batchSize": 500,
+        "status": "success",
+        "executionTime": 152,
+        "timestamp": "2025-09-30T01:31:26.575Z",
+        "tenantId": "tenant1"
+      },
+      {
+        "batchSize": 500,
+        "status": "success",
+        "executionTime": 171,
+        "timestamp": "2025-09-30T01:31:26.596Z",
+        "tenantId": "tenant1"
+      }
+    ]
+  }
+}

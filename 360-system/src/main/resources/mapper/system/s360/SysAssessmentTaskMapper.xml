@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.s360.mapper.SysAssessmentTaskMapper">
+    <resultMap type="SysAssessmentTask" id="SysAssessmentTaskResult">
+        <id     property="taskId"       column="task_id"       />
+        <result property="taskName"     column="task_name"     />
+        <result property="planId"       column="plan_id"       />
+        <result property="assessorId"   column="assessor_id"   />
+        <result property="assesseeId"   column="assessee_id"   />
+        <result property="templateId"   column="template_id"   />
+        <result property="assessType"   column="assess_type"   />
+        <result property="taskStatus"   column="task_status"   />
+        <result property="score"        column="score"         />
+        <result property="createBy"     column="create_by"     />
+        <result property="createTime"   column="create_time"   />
+        <result property="updateBy"     column="update_by"     />
+        <result property="updateTime"   column="update_time"   />
+        <result property="remark"       column="remark"        />
+    </resultMap>
+
+    <sql id="selectSysAssessmentTaskVo">
+        select task_id, task_name, plan_id, assessor_id, assessee_id, template_id, assess_type, task_status, score, create_by, create_time, update_by, update_time, remark 
+        from sys_assessment_task
+    </sql>
+
+    <select id="selectSysAssessmentTaskByTaskId" parameterType="Long" resultMap="SysAssessmentTaskResult">
+        <include refid="selectSysAssessmentTaskVo" />
+        where task_id = #{taskId}
+    </select>
+
+    <select id="selectSysAssessmentTaskList" parameterType="SysAssessmentTask" resultMap="SysAssessmentTaskResult">
+        <include refid="selectSysAssessmentTaskVo" />
+        <where>
+            <if test="taskName != null and taskName != ''">
+                AND task_name like concat('%', #{taskName}, '%')
+            </if>
+            <if test="planId != null">
+                AND plan_id = #{planId}
+            </if>
+            <if test="assessorId != null">
+                AND assessor_id = #{assessorId}
+            </if>
+            <if test="assesseeId != null">
+                AND assessee_id = #{assesseeId}
+            </if>
+            <if test="templateId != null">
+                AND template_id = #{templateId}
+            </if>
+            <if test="assessType != null and assessType != ''">
+                AND assess_type = #{assessType}
+            </if>
+            <if test="taskStatus != null and taskStatus != ''">
+                AND task_status = #{taskStatus}
+            </if>
+        </where>
+    </select>
+
+    <insert id="insertSysAssessmentTask" parameterType="SysAssessmentTask" useGeneratedKeys="true" keyProperty="taskId">
+        insert into sys_assessment_task
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="taskName != null and taskName != ''">task_name,</if>
+            <if test="planId != null">plan_id,</if>
+            <if test="assessorId != null">assessor_id,</if>
+            <if test="assesseeId != null">assessee_id,</if>
+            <if test="templateId != null">template_id,</if>
+            <if test="assessType != null and assessType != ''">assess_type,</if>
+            <if test="taskStatus != null and taskStatus != ''">task_status,</if>
+            <if test="score != null">score,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="taskName != null and taskName != ''">#{taskName},</if>
+            <if test="planId != null">#{planId},</if>
+            <if test="assessorId != null">#{assessorId},</if>
+            <if test="assesseeId != null">#{assesseeId},</if>
+            <if test="templateId != null">#{templateId},</if>
+            <if test="assessType != null and assessType != ''">#{assessType},</if>
+            <if test="taskStatus != null and taskStatus != ''">#{taskStatus},</if>
+            <if test="score != null">#{score},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateSysAssessmentTask" parameterType="SysAssessmentTask">
+        update sys_assessment_task
+        <set>
+            <if test="taskName != null and taskName != ''">task_name = #{taskName},</if>
+            <if test="planId != null">plan_id = #{planId},</if>
+            <if test="assessorId != null">assessor_id = #{assessorId},</if>
+            <if test="assesseeId != null">assessee_id = #{assesseeId},</if>
+            <if test="templateId != null">template_id = #{templateId},</if>
+            <if test="assessType != null and assessType != ''">assess_type = #{assessType},</if>
+            <if test="taskStatus != null and taskStatus != ''">task_status = #{taskStatus},</if>
+            <if test="score != null">score = #{score},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null and remark != ''">remark = #{remark},</if>
+        </set>
+        where task_id = #{taskId}
+    </update>
+
+    <delete id="deleteSysAssessmentTaskByTaskId" parameterType="Long">
+        delete from sys_assessment_task
+        where task_id = #{taskId}
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+    </delete>
+
+    <delete id="deleteSysAssessmentTaskByTaskIds" parameterType="Long[]">
+        delete from sys_assessment_task
+        where task_id in 
+        <foreach item="taskId" collection="array" open="(" separator="," close=")">
+            #{taskId}
+        </foreach>
+    </delete>
+</mapper>

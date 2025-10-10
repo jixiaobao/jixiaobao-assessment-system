@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trae CN - 邮件验证码测试系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            transition: transform 0.3s ease;
+        }
+        
+        .container:hover {
+            transform: translateY(-5px);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+            font-weight: 600;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            outline: none;
+        }
+        
+        input:focus {
+            border-color: #667eea;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .input-group input {
+            flex: 1;
+        }
+        
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        button:not(:disabled):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+        
+        .btn-secondary:not(:disabled):hover {
+            background: #e0e0e0;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+        }
+        
+        .btn-code {
+            width: auto;
+            min-width: 120px;
+            background: #4caf50;
+        }
+        
+        .btn-code:not(:disabled):hover {
+            background: #45a049;
+        }
+        
+        .message {
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: none;
+        }
+        
+        .message.success {
+            background: #e8f5e8;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+            display: block;
+        }
+        
+        .message.error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+            display: block;
+        }
+        
+        .info-box {
+            background: #e3f2fd;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .info-box p {
+            color: #1565c0;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .countdown {
+            font-size: 12px;
+            color: #777;
+            margin-top: 5px;
+            text-align: right;
+        }
+        
+        .form-section {
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 25px;
+            }
+            
+            .input-group {
+                flex-direction: column;
+            }
+            
+            .btn-code {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Trae CN 邮件验证码测试</h1>
+        
+        <div class="info-box">
+            <p>• 此系统用于测试邮件验证码发送功能<br>
+            • 请确保已在 <strong>.env</strong> 文件中正确配置邮箱信息<br>
+            • 默认发送方为 "Trae CN"<br>
+            • 验证码有效期为 5 分钟，发送间隔为 60 秒</p>
+        </div>
+        
+        <div class="message" id="message"></div>
+        
+        <div class="form-section">
+            <h3>发送验证码</h3>
+            <div class="form-group">
+                <label for="email">目标邮箱地址</label>
+                <input 
+                    type="email" 
+                    id="email" 
+                    placeholder="请输入邮箱地址（如：156396899@qq.com）"
+                    value="156396899@qq.com"
+                >
+            </div>
+            <button id="sendBtn">发送验证码</button>
+            <div class="countdown" id="countdown"></div>
+        </div>
+        
+        <div class="form-section">
+            <h3>验证验证码</h3>
+            <div class="form-group">
+                <label for="verifyEmail">邮箱地址</label>
+                <input 
+                    type="email" 
+                    id="verifyEmail" 
+                    placeholder="请输入接收验证码的邮箱"
+                    value="156396899@qq.com"
+                >
+            </div>
+            <div class="form-group">
+                <label for="code">验证码</label>
+                <input 
+                    type="text" 
+                    id="code" 
+                    placeholder="请输入6位数字验证码"
+                    maxlength="6"
+                    pattern="\d{6}"
+                >
+            </div>
+            <button id="verifyBtn">验证验证码</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 元素获取
+            const emailInput = document.getElementById('email');
+            const verifyEmailInput = document.getElementById('verifyEmail');
+            const codeInput = document.getElementById('code');
+            const sendBtn = document.getElementById('sendBtn');
+            const verifyBtn = document.getElementById('verifyBtn');
+            const messageDiv = document.getElementById('message');
+            const countdownDiv = document.getElementById('countdown');
+            
+            // 倒计时状态
+            let countdownTimer = null;
+            
+            // 显示消息
+            const showMessage = (text, type) => {
+                messageDiv.textContent = text;
+                messageDiv.className = `message ${type}`;
+                
+                // 3秒后自动隐藏消息
+                setTimeout(() => {
+                    messageDiv.className = 'message';
+                }, 5000);
+            };
+            
+            // 发送验证码
+            sendBtn.addEventListener('click', async () => {
+                const email = emailInput.value.trim();
+                
+                if (!email) {
+                    showMessage('请输入邮箱地址', 'error');
+                    return;
+                }
+                
+                if (!/^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/.test(email)) {
+                    showMessage('请输入有效的邮箱地址', 'error');
+                    return;
+                }
+                
+                try {
+                    sendBtn.disabled = true;
+                    
+                    const response = await fetch('/api/email/send-code', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ email })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        showMessage(data.message, 'success');
+                        
+                        // 启动倒计时
+                        startCountdown(data.countdown);
+                    } else {
+                        showMessage(data.message, 'error');
+                        sendBtn.disabled = false;
+                    }
+                } catch (error) {
+                    showMessage('发送失败，请检查网络或服务器配置', 'error');
+                    sendBtn.disabled = false;
+                }
+            });
+            
+            // 验证验证码
+            verifyBtn.addEventListener('click', async () => {
+                const email = verifyEmailInput.value.trim();
+                const code = codeInput.value.trim();
+                
+                if (!email || !code) {
+                    showMessage('请输入邮箱和验证码', 'error');
+                    return;
+                }
+                
+                if (!/^\d{6}$/.test(code)) {
+                    showMessage('验证码必须是6位数字', 'error');
+                    return;
+                }
+                
+                try {
+                    verifyBtn.disabled = true;
+                    
+                    const response = await fetch('/api/email/verify-code', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ email, code })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        showMessage(data.message, 'success');
+                        // 清空验证码输入
+                        codeInput.value = '';
+                    } else {
+                        showMessage(data.message, 'error');
+                    }
+                    
+                    verifyBtn.disabled = false;
+                } catch (error) {
+                    showMessage('验证失败，请检查网络或服务器配置', 'error');
+                    verifyBtn.disabled = false;
+                }
+            });
+            
+            // 启动倒计时
+            const startCountdown = (seconds) => {
+                let remaining = seconds;
+                countdownDiv.textContent = `重新发送(${remaining}s)`;
+                
+                if (countdownTimer) {
+                    clearInterval(countdownTimer);
+                }
+                
+                countdownTimer = setInterval(() => {
+                    remaining--;
+                    
+                    if (remaining > 0) {
+                        countdownDiv.textContent = `重新发送(${remaining}s)`;
+                    } else {
+                        clearInterval(countdownTimer);
+                        countdownDiv.textContent = '';
+                        sendBtn.disabled = false;
+                    }
+                }, 1000);
+            };
+            
+            // 初始化时检查状态
+            const checkStatus = async () => {
+                try {
+                    const response = await fetch('/api/email/status');
+                    if (!response.ok) {
+                        showMessage('系统状态检查失败', 'error');
+                    }
+                } catch (error) {
+                    showMessage('服务器连接失败，请检查配置', 'error');
+                }
+            };
+            
+            // 自动同步邮箱地址
+            emailInput.addEventListener('input', () => {
+                if (verifyEmailInput.value === '') {
+                    verifyEmailInput.value = emailInput.value;
+                }
+            });
+            
+            // 限制验证码输入为数字
+            codeInput.addEventListener('input', () => {
+                codeInput.value = codeInput.value.replace(/[^0-9]/g, '');
+            });
+            
+            // 页面加载时检查状态
+            checkStatus();
+        });
+    </script>
+</body>
+</html>

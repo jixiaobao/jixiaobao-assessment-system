@@ -1,0 +1,259 @@
+这个问题确实很棘手，我来帮您系统性地彻底解决。401错误通常意味着认证拦截，即使已经配置了放行路径。让我们一步步彻底排查：
+
+🔍 系统性排查方案
+第一步：立即验证当前状态
+bash
+# 1. 先确认服务是否正常启动
+curl -X GET http://localhost:8080
+
+# 2. 测试最简单的公开接口
+curl -X POST http://localhost:8080/saas/tenant/send-email-code?email=test@example.com
+
+# 3. 查看实时日志
+tail -f logs/application.log
+第二步：创建诊断端点（立即使用）
+java
+@RestController
+@RequestMapping("/debug")
+public class DebugController {
+    
+    @Autowired
+    private HttpSecurity httpSecurity;
+    
+    /**
+     * 诊断安全配置
+     */
+    @GetMapping("/security-config")
+    public Map<String, Object> checkSecurityConfig() {
+        Map<String, Object> result = new HashMap<>();
+        result.put("timestamp", new Date());
+        result.put("endpoint", "/saas/tenant/send-email-code");
+        
+        // 检查Spring Security配置
+        try {
+            // 这里可以添加更多诊断信息
+            result.put("securityEnabled", true);
+        } catch (Exception e) {
+            result.put("securityEnabled", false);
+            result.put("error", e.getMessage());
+        }
+        
+        return result;
+    }
+    
+    /**
+     * 绕过所有安全验证的测试接口
+     */
+    @PostMapping("/test-email")
+    public AjaxResult testEmail(@RequestParam String email) {
+        try {
+            // 直接调用邮件服务，绕过所有业务逻辑
+            // emailVerificationService.sendVerificationCode(email);
+            return AjaxResult.success("测试邮件发送成功（模拟）");
+        } catch (Exception e) {
+            return AjaxResult.error("测试失败: " + e.getMessage());
+        }
+    }
+}
+在SecurityConfig中添加：
+
+java
+@Override
+protected void configure(HttpSecurity http) throws Exception {
+    http
+        .authorizeRequests()
+        .antMatchers("/debug/**").permitAll()  // 允许诊断端点
+        .antMatchers("/saas/tenant/**").permitAll()  // 确保租户相关接口放行
+        .anyRequest().authenticated()
+        .and()
+        .csrf().disable();  // 必须关闭CSRF
+}
+第三步：完整的SecurityConfig修复方案
+java
+@Configuration
+@EnableWebSecurity
+@EnableGlobalMethodSecurity(prePostEnabled = true)
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+    
+    /**
+     * 配置HTTP安全
+     */
+    @Override
+    protected void configure(HttpSecurity http) throws Exception {
+        http
+            // 1. 配置请求授权
+            .authorizeRequests()
+                // 静态资源放行
+                .antMatchers("/", "/login", "/captchaImage").permitAll()
+                .antMatchers("/css/**", "/js/**", "/img/**").permitAll()
+                // Swagger放行
+                .antMatchers("/swagger-ui.html", "/swagger-resources/**", "/webjars/**", "/v2/**").permitAll()
+                // 诊断端点放行
+                .antMatchers("/debug/**").permitAll()
+                // SaaS多租户注册相关接口放行（重点检查这里）
+                .antMatchers(
+                    "/saas/tenant/register",
+                    "/saas/tenant/send-email-code", 
+                    "/saas/tenant/send-sms-code",
+                    "/saas/tenant/**"  // 通配符确保所有租户接口放行
+                ).permitAll()
+                // 其他请求需要认证
+                .anyRequest().authenticated()
+            .and()
+            // 2. 禁用CSRF（注册接口必须）
+            .csrf().disable()
+            // 3. 禁用frameOptions（如果需要嵌入）
+            .headers().frameOptions().disable()
+            .and()
+            // 4. 配置登录
+            .formLogin()
+                .loginPage("/login")
+                .permitAll()
+            .and()
+            // 5. 配置登出
+            .logout()
+                .permitAll();
+    }
+    
+    /**
+     * 配置忽略的静态资源（绕过Spring Security）
+     */
+    @Override
+    public void configure(WebSecurity web) throws Exception {
+        web.ignoring().antMatchers(
+            "/favicon.ico",
+            "/error",
+            "/static/**",
+            "/templates/**",
+            "/saas/tenant/send-email-code"  // 双重保险
+        );
+    }
+}
+第四步：创建最小化测试版本
+如果问题依旧，创建一个完全独立的测试控制器：
+
+java
+@RestController
+@RequestMapping("/test")
+public class IsolationTestController {
+    
+    /**
+     * 完全独立的测试接口，绕过所有框架逻辑
+     */
+    @PostMapping("/send-email")
+    public ResponseEntity<Map<String, Object>> testSendEmail(@RequestParam String email) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            // 模拟邮件发送
+            String code = String.valueOf((int)((Math.random() * 9 + 1) * 100000));
+            result.put("success", true);
+            result.put("message", "验证码发送成功");
+            result.put("email", email);
+            result.put("code", code); // 实际生产环境不要返回验证码
+            result.put("timestamp", new Date());
+            
+            // 记录日志
+            System.out.println("测试邮件发送 - 邮箱: " + email + ", 验证码: " + code);
+            
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "发送失败: " + e.getMessage());
+            return ResponseEntity.status(500).body(result);
+        }
+    }
+}
+第五步：使用Postman进行精确测试
+测试诊断端点
+
+text
+POST http://localhost:8080/debug/test-email?email=test@example.com
+测试隔离接口
+
+text
+POST http://localhost:8080/test/send-email?email=test@example.com
+测试原始接口
+
+text
+POST http://localhost:8080/saas/tenant/send-email-code?email=test@example.com
+Content-Type: application/x-www-form-urlencoded
+第六步：检查若依框架特定配置
+在application.yml中添加：
+
+yaml
+# 若依特定配置检查
+ruoyi:
+  # 确保注册功能开启
+  register:
+    enabled: true
+  
+# 日志配置（关键）
+logging:
+  level:
+    com.ruoyi: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.web: DEBUG
+    com.yourpackage.saas: TRACE
+
+# 邮件配置（确保邮件服务正常）
+spring:
+  mail:
+    host: smtp.qq.com
+    port: 587
+    username: your-email@qq.com
+    password: your-auth-code
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+第七步：如果仍然401，检查过滤器顺序
+创建自定义配置：
+
+java
+@Component
+@Order(1) // 高优先级
+public class TenantSecurityFilter implements Filter {
+    
+    private static final Set<String> ALLOWED_PATHS = Set.of(
+        "/saas/tenant/send-email-code",
+        "/saas/tenant/send-sms-code", 
+        "/saas/tenant/register"
+    );
+    
+    @Override
+    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
+            throws IOException, ServletException {
+        
+        HttpServletRequest httpRequest = (HttpServletRequest) request;
+        String path = httpRequest.getRequestURI();
+        
+        // 直接放行租户注册相关接口
+        if (ALLOWED_PATHS.stream().anyMatch(path::contains)) {
+            chain.doFilter(request, response);
+            return;
+        }
+        
+        // 其他请求继续过滤链
+        chain.doFilter(request, response);
+    }
+}
+🎯 立即执行步骤
+先测试诊断端点：确认服务基础功能正常
+
+再测试隔离接口：确认邮件服务本身正常
+
+最后测试原始接口：定位具体拦截点
+
+📋 请求示例
+bash
+# 1. 诊断测试
+curl -X POST "http://localhost:8080/debug/test-email?email=test@example.com"
+
+# 2. 隔离测试  
+curl -X POST "http://localhost:8080/test/send-email?email=test@example.com"
+
+# 3. 原始接口测试
+curl -X POST "http://localhost:8080/saas/tenant/send-email-code?email=test@example.com"
+请按照这个系统性的排查方案执行，每一步都会给我们更多信息来定位问题。先从第一步开始，告诉我每个测试的结果！

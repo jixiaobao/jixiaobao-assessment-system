@@ -1,0 +1,14 @@
+{
+  "name": "multi-tenant-performance-test",
+  "version": "1.0.0",
+  "description": "多租户系统性能测试工具",
+  "type": "module",
+  "main": "comprehensive_multi_tenant_performance_test.js",
+  "scripts": {
+    "test": "node comprehensive_multi_tenant_performance_test.js",
+    "setup": "node setup_performance_test_env.js"
+  },
+  "dependencies": {
+    "mysql2": "^2.3.3"
+  }
+}

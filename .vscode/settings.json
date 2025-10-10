@@ -1,0 +1,33 @@
+{
+    "java.compile.nullAnalysis.mode": "automatic",
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "java.debug.settings.onBuildFailureProceed": true,
+    "json.schemas": [
+        {
+            "fileMatch": [
+                "package.json"
+            ],
+            "url": ""
+        }
+    ],
+    "json.validate.enable": false,
+    "java.server.launchMode": "Standard",
+    "java.project.referencedLibraries": [],
+    "java.import.maven.enabled": true,
+    "java.import.maven.wrapper.enabled": true,
+    "java.project.sourcePaths": [
+        "ruoyi-common/src/main/java",
+        "ruoyi-system/src/main/java",
+        "ruoyi-framework/src/main/java",
+        "ruoyi-admin/src/main/java",
+        "ruoyi-generator/src/main/java",
+        "ruoyi-quartz/src/main/java",
+        "saas-system/src/main/java"
+    ],
+    "java.project.outputPath": "${workspaceFolder}/${relativeFileDirname}/target/classes",
+    "java.project.resourcePaths": [
+        "src/main/resources"
+    ],
+    "java.jdt.ls.vmargs": "-XX:+UseParallelGC -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90 -Dsun.zip.disableMemoryMapping=true -Xmx2G -Xms100m",
+    "java.clean.workspace": true
+}

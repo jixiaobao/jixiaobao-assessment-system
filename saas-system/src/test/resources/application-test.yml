@@ -1,0 +1,120 @@
+# 多租户集成测试配置
+# 确保与生产环境配置保持一致，除了必要的测试参数
+
+spring:
+  application:
+    name: saas-system-test
+  
+  # 数据源配置 - 测试环境使用与生产相同的配置结构
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/ry-vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
+    username: root
+    password: dianjisoft
+    
+    # Druid配置
+    druid:
+      initial-size: 10
+      max-active: 100
+      min-idle: 10
+      max-wait: 60000
+      time-between-eviction-runs-millis: 60000
+      min-evictable-idle-time-millis: 300000
+      validation-query: SELECT 1
+      test-while-idle: true
+      test-on-borrow: false
+      test-on-return: false
+  
+  # 多租户配置
+  saas:
+    # 基础多租户配置
+    multi-tenant:
+      # 启用多租户功能
+      enabled: true
+      # 租户ID字段名
+      tenant-id-field: tenant_id
+      # 系统租户ID
+      system-tenant-id: system
+      # 管理员租户ID
+      admin-tenant-id: master
+      # 数据隔离模式 - 与生产环境保持一致
+      isolation-model: shared_schema
+      # 是否启用租户过滤器
+      tenant-filter-enabled: true
+      # 忽略租户过滤的表
+      ignore-tables:
+        - sys_tenant
+        - sys_tenant_menu
+        - sys_tenant_config
+      # 忽略租户过滤的SQL关键字
+      ignore-keywords:
+        - SELECT COUNT(*)
+        - INSERT INTO
+        - UPDATE
+        - DELETE
+    # 测试专用配置
+    integration-test:
+      # 启用集成测试模式
+      enabled: true
+      # 模拟环境标志
+      mock-environment: false
+      # 测试数据清理策略
+      cleanup-strategy: after_test
+      # 并发测试线程数
+      concurrent-threads: 5
+      # API测试基础URL
+      base-url: http://localhost:8080
+    # API配置
+    api:
+      prefix: /api
+      tenant:
+        context-header: X-Tenant-Id
+        context-attribute: CURRENT_TENANT_ID
+      cors:
+        enabled: true
+        allowed-origins: '*'
+        allowed-methods: '*'
+        allowed-headers: '*'
+        allow-credentials: true
+    # 安全配置
+    security:
+      # 测试环境使用简化的安全配置
+      auth:
+        enabled: true
+        jwt:
+          secret: saas_test_secret_key
+          expiration: 3600
+      # 测试环境跳过某些安全检查
+      skip-security-checks: false
+    # 缓存配置
+    cache:
+      type: caffeine
+      caffeine:
+        spec: maximumSize=1000,expireAfterWrite=60s
+      # 测试环境禁用分布式缓存
+      distributed-enabled: false
+    # 线程池配置
+    thread-pool:
+      core-size: 10
+      max-size: 50
+      queue-capacity: 100
+      keep-alive: 60
+      thread-name-prefix: SaasTest-
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    com:
+      ruoyi:
+        saas: DEBUG
+    org:
+      springframework:
+        test: INFO
+        jdbc:
+          core: INFO
+  
+  # 集成测试专用日志文件
+  file:
+    name: logs/saas-integration-test.log

@@ -1,0 +1,454 @@
+ 非侵入式多租户架构设计
+1. 核心设计原则
+零核心修改：不修改若依框架源码，只通过扩展实现
+
+插件化集成：所有多租户功能以插件形式存在
+
+配置驱动：通过配置文件启用/禁用多租户特性
+
+热插拔设计：可随时移除多租户功能而不影响核心业务
+
+🏗️ 架构实现方案
+1. 数据库扩展（不修改原表）
+sql
+-- 独立的多租户扩展表（不修改若依原表）
+CREATE TABLE `saas_tenant_extension` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `tenant_id` varchar(32) NOT NULL COMMENT '租户ID',
+  `company_name` varchar(200) NOT NULL COMMENT '公司名称',
+  `contact_info` json DEFAULT NULL COMMENT '联系信息JSON',
+  `product_type` varchar(50) DEFAULT NULL COMMENT '产品类型',
+  `status` varchar(20) DEFAULT 'PENDING' COMMENT '状态',
+  `expire_time` datetime DEFAULT NULL COMMENT '过期时间',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant` (`tenant_id`),
+  UNIQUE KEY `uk_company` (`company_name`)
+) ENGINE=InnoDB COMMENT='SaaS租户扩展表';
+
+-- 租户-用户关联表（不修改sys_user表）
+CREATE TABLE `saas_tenant_user` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `tenant_id` varchar(32) NOT NULL,
+  `user_id` bigint(20) NOT NULL,
+  `user_type` varchar(20) DEFAULT 'MEMBER' COMMENT '用户类型',
+  `join_time` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_user` (`tenant_id`,`user_id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB COMMENT='租户用户关联表';
+2. 配置层扩展
+yaml
+# application-saas.yml (独立配置文件)
+saas:
+  enabled: true
+  multi-tenant:
+    enabled: true
+    isolation-level: DATABASE  # DATABASE/SCHEMA/TABLE
+    auto-register: true
+    default-product: performance
+    
+  tenant:
+    table-prefix: saas_
+    system-tenant-id: system
+    default-expire-days: 30
+    
+# 若依原配置保持不变
+3. 租户上下文管理（完全独立）
+java
+/**
+ * 租户上下文管理器（独立于若依SecurityUtils）
+ */
+@Component
+public class TenantContextManager {
+    private static final ThreadLocal<TenantContext> CONTEXT = new ThreadLocal<>();
+    
+    @Autowired
+    private TenantUserService tenantUserService;
+    
+    /**
+     * 设置当前租户上下文（通过AOP自动调用）
+     */
+    public void setTenantContext(HttpServletRequest request) {
+        // 1. 尝试从请求头获取租户ID
+        String tenantId = request.getHeader("X-Tenant-Id");
+        
+        // 2. 从登录用户信息推导租户
+        if (tenantId == null) {
+            tenantId = deriveTenantFromUser();
+        }
+        
+        // 3. 从URL路径提取租户信息
+        if (tenantId == null) {
+            tenantId = extractTenantFromPath(request);
+        }
+        
+        TenantContext context = new TenantContext(tenantId);
+        CONTEXT.set(context);
+    }
+    
+    /**
+     * 从当前登录用户推导租户（不依赖若依用户表改造）
+     */
+    private String deriveTenantFromUser() {
+        try {
+            // 通过若依SecurityUtils获取当前用户（不修改若依代码）
+            Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+            if (principal instanceof LoginUser) {
+                LoginUser loginUser = (LoginUser) principal;
+                Long userId = loginUser.getUser().getUserId();
+                
+                // 查询租户关联表获取租户ID
+                return tenantUserService.getTenantIdByUserId(userId);
+            }
+        } catch (Exception e) {
+            // 忽略异常，返回默认租户
+        }
+        return "system";
+    }
+    
+    public static String getCurrentTenantId() {
+        TenantContext context = CONTEXT.get();
+        return context != null ? context.getTenantId() : "system";
+    }
+    
+    public static void clear() {
+        CONTEXT.remove();
+    }
+}
+4. 数据隔离拦截器（基于MyBatis插件）
+java
+/**
+ * 多租户数据隔离拦截器（完全独立，不修改若依Mapper）
+ */
+@Intercepts({
+    @Signature(type = Executor.class, method = "update", args = {MappedStatement.class, Object.class}),
+    @Signature(type = Executor.class, method = "query", args = {MappedStatement.class, Object.class, 
+                RowBounds.class, ResultHandler.class})
+})
+@Component
+@ConditionalOnProperty(name = "saas.multi-tenant.enabled", havingValue = "true")
+public class NonIntrusiveTenantInterceptor implements Interceptor {
+    
+    // 需要租户隔离的业务表（通过配置读取）
+    @Value("${saas.tenant.isolation-tables:}")
+    private List<String> isolationTables;
+    
+    // 排除的表（系统表）
+    private static final Set<String> EXCLUDE_TABLES = Set.of(
+        "sys_tenant_extension", "saas_tenant_user", "sys_config", "sys_dict_type"
+    );
+    
+    @Override
+    public Object intercept(Invocation invocation) throws Throwable {
+        // 系统租户不需要过滤
+        if (TenantContextManager.isSystemTenant()) {
+            return invocation.proceed();
+        }
+        
+        Object[] args = invocation.getArgs();
+        MappedStatement ms = (MappedStatement) args[0];
+        String mapperId = ms.getId();
+        
+        // 排除租户相关Mapper
+        if (mapperId.contains("TenantMapper") || mapperId.contains("Saas")) {
+            return invocation.proceed();
+        }
+        
+        // 检查是否需要租户隔离
+        if (!needTenantIsolation(mapperId)) {
+            return invocation.proceed();
+        }
+        
+        // 动态修改SQL添加租户条件
+        return processWithTenantFilter(invocation, ms, args);
+    }
+    
+    private boolean needTenantIsolation(String mapperId) {
+        // 通过方法名或表名判断是否需要租户隔离
+        String tableName = extractTableName(mapperId);
+        return isolationTables.contains(tableName) && 
+               !EXCLUDE_TABLES.contains(tableName);
+    }
+    
+    private Object processWithTenantFilter(Invocation invocation, MappedStatement ms, Object[] args) throws Throwable {
+        Object parameter = args[1];
+        BoundSql boundSql = ms.getBoundSql(parameter);
+        String originalSql = boundSql.getSql();
+        
+        // 使用JSqlParser安全地修改SQL
+        Statement statement = CCJSqlParserUtil.parse(originalSql);
+        statement.accept(new TenantVisitor());
+        
+        String newSql = statement.toString();
+        BoundSql newBoundSql = createNewBoundSql(ms, boundSql, newSql);
+        MappedStatement newMs = createNewMappedStatement(ms, newBoundSql);
+        args[0] = newMs;
+        
+        return invocation.proceed();
+    }
+}
+
+/**
+ * SQL Visitor自动添加租户条件
+ */
+private static class TenantVisitor extends StatementVisitorAdapter {
+    @Override
+    public void visit(Select select) {
+        SelectBody selectBody = select.getSelectBody();
+        if (selectBody instanceof PlainSelect) {
+            PlainSelect plainSelect = (PlainSelect) selectBody;
+            addTenantCondition(plainSelect);
+        }
+    }
+    
+    private void addTenantCondition(PlainSelect plainSelect) {
+        // 智能识别主表并添加租户条件
+        Table mainTable = (Table) plainSelect.getFromItem();
+        String tableName = mainTable.getName();
+        
+        Expression tenantCondition = new EqualsTo(
+            new Column(mainTable, "tenant_id"),
+            new StringValue(TenantContextManager.getCurrentTenantId())
+        );
+        
+        if (plainSelect.getWhere() == null) {
+            plainSelect.setWhere(tenantCondition);
+        } else {
+            plainSelect.setWhere(new AndExpression(plainSelect.getWhere(), tenantCondition));
+        }
+    }
+}
+5. 注册功能扩展（不修改若依注册逻辑）
+java
+/**
+ * 租户注册服务（独立于若依用户注册）
+ */
+@Service
+public class TenantRegistrationService {
+    
+    @Autowired
+    private ISysUserService sysUserService; // 若依原服务
+    
+    @Autowired
+    private TenantExtensionMapper tenantMapper;
+    
+    @Autowired
+    private TenantUserMapper tenantUserMapper;
+    
+    /**
+     * 租户注册流程
+     */
+    @Transactional
+    public AjaxResult registerTenant(TenantRegisterRequest request) {
+        // 1. 使用若依原注册逻辑创建用户
+        SysUser user = new SysUser();
+        user.setUserName(request.getContactPhone());
+        user.setNickName(request.getContactName());
+        user.setPhonenumber(request.getContactPhone());
+        user.setEmail(request.getContactEmail());
+        user.setPassword(SecurityUtils.encryptPassword(request.getPassword()));
+        
+        // 调用若依原注册方法
+        boolean regResult = sysUserService.registerUser(user);
+        if (!regResult) {
+            return AjaxResult.error("用户注册失败");
+        }
+        
+        // 2. 创建租户扩展记录
+        String tenantId = generateTenantId(request.getCompanyName());
+        TenantExtension tenant = new TenantExtension();
+        tenant.setTenantId(tenantId);
+        tenant.setCompanyName(request.getCompanyName());
+        tenant.setProductType(request.getProductType());
+        tenant.setStatus("PENDING");
+        tenant.setContactInfo(buildContactInfo(request));
+        tenantMapper.insert(tenant);
+        
+        // 3. 建立用户-租户关联
+        TenantUserRelation relation = new TenantUserRelation();
+        relation.setTenantId(tenantId);
+        relation.setUserId(user.getUserId());
+        relation.setUserType("ADMIN");
+        tenantUserMapper.insert(relation);
+        
+        return AjaxResult.success("注册成功，等待审核");
+    }
+}
+6. 超级管理后台（独立模块）
+java
+/**
+ * 超级管理员控制器（独立路由，不干扰若依原有管理功能）
+ */
+@RestController
+@RequestMapping("/saas-admin")
+@ConditionalOnProperty(name = "saas.enabled", havingValue = "true")
+public class SaasAdminController {
+    
+    @Autowired
+    private TenantManagementService tenantService;
+    
+    /**
+     * 租户列表（独立于若依系统管理）
+     */
+    @GetMapping("/tenants")
+    public TableDataInfo listTenants(TenantQuery query) {
+        startPage();
+        List<TenantVO> list = tenantService.selectTenantList(query);
+        return getDataTable(list);
+    }
+    
+    /**
+     * 进入租户系统（模拟登录）
+     */
+    @PostMapping("/tenant/{tenantId}/access")
+    public AjaxResult accessTenant(@PathVariable String tenantId) {
+        // 生成临时令牌，允许超级管理员访问指定租户
+        String accessToken = tenantService.generateAccessToken(tenantId);
+        return AjaxResult.success().put("accessToken", accessToken)
+                                .put("redirectUrl", "/saas-access?token=" + accessToken);
+    }
+}
+
+/**
+ * 租户访问拦截器（独立安全验证）
+ */
+@Component
+public class TenantAccessInterceptor implements HandlerInterceptor {
+    
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        // 检查saas-access令牌
+        String token = request.getParameter("saasToken");
+        if (StringUtils.isNotEmpty(token)) {
+            String tenantId = tokenService.validateToken(token);
+            if (tenantId != null) {
+                // 设置租户上下文，不修改若依登录状态
+                TenantContextManager.setCurrentTenant(tenantId);
+                return true;
+            }
+        }
+        
+        // 正常若依登录流程不受影响
+        return true;
+    }
+}
+7. 前端扩展（独立路由和组件）
+vue
+// src/views/saas/tenant/register.vue (独立页面)
+<template>
+  <div class="saas-register-container">
+    <el-form :model="registerForm" :rules="rules" ref="registerForm">
+      <!-- 租户注册表单 -->
+    </el-form>
+  </div>
+</template>
+
+<script>
+export default {
+  name: "SaasTenantRegister",
+  data() {
+    return {
+      registerForm: {
+        companyName: '',
+        productType: '',
+        contactName: '',
+        contactPhone: '',
+        contactEmail: '',
+        password: ''
+      }
+    }
+  },
+  methods: {
+    submitForm() {
+      this.$refs.registerForm.validate(valid => {
+        if (valid) {
+          // 调用独立的租户注册API
+          this.$api.saas.tenant.register(this.registerForm).then(response => {
+            this.$modal.msgSuccess("注册成功，等待审核");
+            this.$router.push('/login');
+          });
+        }
+      });
+    }
+  }
+}
+</script>
+
+// 路由配置（独立路由，不修改若依原路由）
+export default {
+  path: '/saas',
+  component: Layout,
+  hidden: true,
+  children: [
+    {
+      path: 'tenant/register',
+      component: () => import('@/views/saas/tenant/register'),
+      name: 'SaasTenantRegister',
+      meta: { title: '企业注册' }
+    },
+    {
+      path: 'admin',
+      component: () => import('@/views/saas/admin/index'),
+      name: 'SaasAdmin',
+      meta: { title: '租户管理', roles: ['super_admin'] }
+    }
+  ]
+}
+🚀 部署和启用方案
+1. 模块化配置
+properties
+# 启用SaaS多租户模块
+saas.enabled=true
+saas.multi-tenant.enabled=true
+
+# 需要租户隔离的业务表
+saas.tenant.isolation-tables=training_record,performance_item,business_data
+2. 条件化Bean加载
+java
+@Configuration
+@ConditionalOnProperty(name = "saas.enabled", havingValue = "true")
+public class SaasAutoConfiguration {
+    
+    @Bean
+    @ConditionalOnMissingBean
+    public TenantContextManager tenantContextManager() {
+        return new TenantContextManager();
+    }
+    
+    @Bean
+    public NonIntrusiveTenantInterceptor tenantInterceptor() {
+        return new NonIntrusiveTenantInterceptor();
+    }
+}
+3. 若依升级兼容性
+零冲突：所有扩展代码在独立包中，不覆盖若依原有类
+
+热插拔：通过saas.enabled=false可完全禁用多租户功能
+
+无缝升级：若依框架升级时，只需检查扩展代码的兼容性
+
+📋 非侵入式验证清单
+数据库：不修改若依原表结构，只新增扩展表
+
+业务代码：不修改若依Service、Mapper、Controller
+
+安全框架：不修改Spring Security配置
+
+前端路由：不修改若依原有路由，新增独立路由
+
+配置管理：使用独立配置文件，不修改application.yml
+
+依赖管理：多租户功能作为可选依赖，不影响核心功能
+
+🎯 核心优势
+若依无忧升级：框架升级时只需验证扩展功能兼容性
+
+功能热插拔：可通过配置快速启用/禁用多租户
+
+渐进式集成：可先实现基础功能，逐步完善
+
+维护简单：多租户逻辑集中管理，不与业务代码耦合
+
+这个方案完全遵循非侵入式原则，所有多租户功能都以插件形式存在，确保若依框架可以无忧升级。
